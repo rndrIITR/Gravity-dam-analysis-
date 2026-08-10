@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solid Gravity Dam — Stability Analysis to IS 6512 : 2019</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1b1f23; --ink-soft:#565f66; --paper:#f4f2ec; --panel-bg:#ffffff;
+    --panel-border:#dcd8cd; --line:#c9c5b8;
+    --concrete:#b3afa2; --concrete-dark:#7d7a6f; --concrete-line:#3f3c35;
+    --accent:#1f4e79; --accent-soft:#e2ebf4;
+    --safe:#1f7a4d; --safe-bg:#e8f4ee; --safe-bd:#bfe0cd;
+    --unsafe:#b2352a; --unsafe-bg:#fbeae8; --unsafe-bd:#f0c4bd;
+    --warn:#9a6b0c; --warn-bg:#fbf2de; --warn-bd:#ecd7a5;
+    --frl:#1f6fb2; --mwl:#b2352a; --mddl:#7d93a3; --twln:#2f7d54; --twlm:#a8641c; --silt:#8a6a3d;
+    --water-fill:rgba(31,111,178,.16); --water-fill2:rgba(31,111,178,.30);
+    --silt-fill:rgba(138,106,61,.42);
+    --hydro:#1f6fb2; --seismic:#b2492a; --uplift:#6d4f9e; --dead:#3f3c35;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;
+       font-size:13.5px;line-height:1.45;display:flex;flex-direction:column;min-height:100vh;}
+
+  /* Tab bar */
+  .tab-bar{display:flex;align-items:stretch;background:var(--panel-bg);border-bottom:2px solid var(--line);
+           padding:0 16px;flex-shrink:0;position:sticky;top:0;z-index:40;flex-wrap:wrap;}
+  .app-title{font-size:14px;font-weight:700;color:var(--accent);padding:13px 16px 13px 0;margin-right:12px;
+             border-right:1px solid var(--panel-border);white-space:nowrap;}
+  .app-title small{display:block;font-size:10px;font-weight:500;color:var(--ink-soft);letter-spacing:.3px;}
+  .tab-btn{border:none;background:none;font-family:inherit;font-size:12.5px;font-weight:600;color:var(--ink-soft);
+           padding:14px 15px 11px;cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px;
+           display:flex;align-items:center;gap:7px;}
+  .tab-btn:hover{color:var(--accent);}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .tab-num{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;border-radius:50%;
+           font-size:10.5px;font-weight:700;background:var(--accent-soft);color:var(--accent);}
+  .tab-btn.active .tab-num{background:var(--accent);color:#fff;}
+  .bar-spacer{flex:1;}
+  .tab-bar .btn{align-self:center;margin-left:8px;}
+
+  .tab-page{display:none;}
+  .tab-page.active{display:block;}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:0;align-items:start;}
+  .stage{padding:16px;min-width:0;}
+  .stage-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:11px;}
+  .seg{display:inline-flex;border:1px solid var(--accent);border-radius:6px;overflow:hidden;}
+  .seg button{border:none;background:var(--panel-bg);color:var(--accent);font-family:inherit;font-size:11.5px;
+              font-weight:600;padding:6px 10px;cursor:pointer;border-right:1px solid var(--accent);}
+  .seg button:last-child{border-right:none;}
+  .seg button.active{background:var(--accent);color:#fff;}
+  .btn{border:1px solid var(--panel-border);background:var(--panel-bg);color:var(--ink);font-family:inherit;
+       font-size:11.5px;font-weight:500;padding:6px 10px;border-radius:6px;cursor:pointer;}
+  .btn:hover{border-color:var(--accent);color:var(--accent);}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .btn.primary:hover{color:#fff;opacity:.9;}
+  .spacer{flex:1;}
+  .canvas-wrap{background:var(--panel-bg);border:1px solid var(--panel-border);border-radius:8px;overflow:hidden;}
+  svg.stage-svg{display:block;width:100%;height:auto;background:#fbfaf7;touch-action:none;}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;padding:9px 13px;border-top:1px solid var(--panel-border);
+          font-size:11px;color:var(--ink-soft);}
+  .legend span{display:inline-flex;align-items:center;gap:5px;}
+  .legend i{width:14px;height:3px;border-radius:2px;display:inline-block;}
+  .legend i.dash{height:0;border-top:2px dashed currentColor;background:none;}
+
+  /* Sidebar */
+  .sidebar{border-left:1px solid var(--line);background:var(--panel-bg);max-height:calc(100vh - 52px);
+           overflow-y:auto;position:sticky;top:52px;}
+  .group{padding:13px 16px;border-bottom:1px solid var(--panel-border);}
+  .group h2{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink-soft);
+            margin:0 0 9px;font-weight:700;}
+  .group h2 .clause{float:right;font-weight:600;color:var(--accent);text-transform:none;letter-spacing:0;font-size:10px;}
+  .hint{font-size:11px;color:var(--ink-soft);margin:-3px 0 8px;line-height:1.45;}
+  .field{margin-bottom:8px;}
+  .field:last-child{margin-bottom:0;}
+  .frow{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .frow label{font-size:12px;color:var(--ink);flex:1;}
+  .frow input[type=number]{width:88px;font-family:'IBM Plex Mono',monospace;font-size:12px;
+        border:1px solid var(--panel-border);border-radius:4px;padding:4px 6px;text-align:right;}
+  .frow select{font-family:inherit;font-size:11.5px;border:1px solid var(--panel-border);border-radius:4px;padding:4px 5px;}
+  .frow .unit{font-size:10.5px;color:var(--ink-soft);width:38px;}
+  input[type=number]:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent);}
+  .derived{font-size:11.5px;color:var(--ink-soft);margin-top:9px;padding-top:8px;border-top:1px dashed var(--panel-border);}
+  .derived b{color:var(--ink);font-family:'IBM Plex Mono',monospace;}
+
+  /* Control point table */
+  table.cp{width:100%;border-collapse:collapse;font-size:11.5px;}
+  table.cp th{font-size:10px;text-transform:uppercase;color:var(--ink-soft);font-weight:700;
+              padding:3px 4px;border-bottom:1px solid var(--panel-border);text-align:right;}
+  table.cp th:first-child{text-align:left;}
+  table.cp td{padding:2px 3px;border-bottom:1px solid #f0eee7;}
+  table.cp td.nm{font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;}
+  table.cp td.nm em{font-style:normal;font-weight:400;color:var(--ink-soft);font-size:10px;display:block;}
+  table.cp input{width:100%;font-family:'IBM Plex Mono',monospace;font-size:11.5px;border:1px solid var(--panel-border);
+                 border-radius:3px;padding:2px 4px;text-align:right;}
+  table.cp input:disabled{background:#f3f1ea;color:var(--ink-soft);}
+  .cp-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:5px;vertical-align:-1px;}
+  .cp-dot.us{background:#1f6fb2;} .cp-dot.ds{background:#a8641c;} .cp-dot.cr{background:#5b3f8a;}
+
+  /* Status cards */
+  .status-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:9px;margin-top:13px;}
+  .card{border:1px solid var(--panel-border);border-radius:8px;padding:9px 11px;background:var(--panel-bg);}
+  .card .lab{font-size:10.5px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.4px;}
+  .card .val{font-family:'IBM Plex Mono',monospace;font-size:19px;font-weight:600;margin-top:1px;line-height:1.2;}
+  .card .req{font-size:10.5px;color:var(--ink-soft);margin-top:2px;}
+  .card.safe{background:var(--safe-bg);border-color:var(--safe-bd);} .card.safe .val{color:var(--safe);}
+  .card.unsafe{background:var(--unsafe-bg);border-color:var(--unsafe-bd);} .card.unsafe .val{color:var(--unsafe);}
+  .card.warn{background:var(--warn-bg);border-color:var(--warn-bd);} .card.warn .val{color:var(--warn);}
+  .card.info .val{color:var(--accent);font-size:17px;}
+  .pill{display:inline-block;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:6px;vertical-align:2px;}
+  .pill.safe{background:#d3ecdf;color:var(--safe);} .pill.unsafe{background:#f7d5d1;color:var(--unsafe);}
+  .pill.warn{background:#f3e3bd;color:var(--warn);}
+
+  /* Tables */
+  table.res{width:100%;border-collapse:collapse;font-size:11.5px;background:var(--panel-bg);}
+  table.res th{text-align:right;font-weight:700;color:var(--ink-soft);padding:6px 7px;
+               border-bottom:1.5px solid var(--panel-border);font-size:10px;text-transform:uppercase;letter-spacing:.3px;}
+  table.res th:first-child{text-align:left;}
+  table.res td{padding:4px 7px;border-bottom:1px solid #f0eee7;font-family:'IBM Plex Mono',monospace;text-align:right;}
+  table.res td.nm{font-family:'IBM Plex Sans',sans-serif;text-align:left;}
+  table.res tr.sum td{font-weight:700;background:#f7f5ef;border-top:1.5px solid var(--panel-border);}
+  table.res tr.sub td{color:var(--ink-soft);font-size:11px;}
+  table.res tr.grp td{background:#eeece4;font-weight:700;font-family:'IBM Plex Sans',sans-serif;
+                      text-transform:uppercase;font-size:10px;letter-spacing:.5px;color:var(--ink-soft);text-align:left;}
+  .tbl-wrap{border:1px solid var(--panel-border);border-radius:8px;overflow:auto;background:var(--panel-bg);}
+  .ok{color:var(--safe);font-weight:700;} .no{color:var(--unsafe);font-weight:700;}
+
+  details{margin-top:12px;}
+  details>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:7px;
+                  padding:7px 10px;background:var(--accent-soft);border-radius:6px;list-style:none;}
+  details>summary::-webkit-details-marker{display:none;}
+  details>summary::before{content:'▸ ';}
+  details[open]>summary::before{content:'▾ ';}
+  .notes{font-size:12px;color:var(--ink-soft);background:var(--panel-bg);border:1px solid var(--panel-border);
+         border-radius:8px;padding:12px 16px;}
+  .notes ul{margin:6px 0 0;padding-left:19px;} .notes li{margin-bottom:6px;}
+  .notes b,.notes code{color:var(--ink);}
+  code{font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:#f1efe8;padding:1px 4px;border-radius:3px;}
+  .banner{padding:9px 13px;border-radius:6px;font-size:12px;font-weight:600;margin-bottom:11px;}
+  .banner.err{background:var(--unsafe-bg);border:1px solid var(--unsafe-bd);color:var(--unsafe);}
+  .banner.inf{background:var(--accent-soft);border:1px solid #c3d6e8;color:var(--accent);}
+  .banner.wrn{background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn);}
+  .wide{padding:16px;max-width:1500px;}
+  h3.sec{font-size:13px;font-weight:700;color:var(--accent);margin:20px 0 8px;
+         padding-bottom:5px;border-bottom:1px solid var(--panel-border);}
+  h3.sec:first-child{margin-top:0;}
+  @media (max-width:1080px){
+    .layout{grid-template-columns:1fr;}
+    .sidebar{border-left:none;border-top:1px solid var(--line);max-height:none;position:static;}
+  }
+  @media print{
+    .tab-bar,.sidebar,.stage-toolbar,.no-print{display:none!important;}
+    .tab-page{display:block!important;}
+    body{background:#fff;font-size:10px;}
+    .layout{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div class="tab-bar">
+  <span class="app-title">Solid Gravity Dam<small>Stability analysis · IS 6512 : 2019</small></span>
+  <button class="tab-btn active" data-tab="geom"><span class="tab-num">1</span> Section &amp; Levels</button>
+  <button class="tab-btn" data-tab="load"><span class="tab-num">2</span> Loads &amp; Materials</button>
+  <button class="tab-btn" data-tab="stab"><span class="tab-num">3</span> Stability Check</button>
+  <button class="tab-btn" data-tab="summ"><span class="tab-num">4</span> Summary &amp; Report</button>
+  <div class="bar-spacer"></div>
+  <button class="btn primary" id="btn-sample">Load sample dam</button>
+  <button class="btn" id="btn-export">Save design</button>
+  <button class="btn" id="btn-import">Open design</button>
+  <input type="file" id="file-import" accept=".json" style="display:none">
+</div>
+
+<!-- ══════════ TAB 1 — SECTION & LEVELS ══════════ -->
+<div class="tab-page active" id="tab-geom">
+ <div class="layout">
+  <div class="stage">
+    <div class="stage-toolbar">
+      <span style="font-size:11.5px;color:var(--ink-soft)">Drag the <b>10 numbered control points</b> to shape the section, or type exact values on the right. Drag a level line to move it.</span>
+      <div class="spacer"></div>
+      <div class="seg" id="seg-showlvl">
+        <button data-v="1" class="active">Levels ON</button><button data-v="0">OFF</button>
+      </div>
+    </div>
+    <div id="geom-banner"></div>
+    <div class="canvas-wrap">
+      <svg id="svg-geom" class="stage-svg" viewBox="0 0 1040 700" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="legend">
+        <span><i style="background:var(--concrete-dark)"></i>Dam body</span>
+        <span style="color:var(--mwl)"><i class="dash"></i>MWL</span>
+        <span style="color:var(--frl)"><i class="dash"></i>FRL</span>
+        <span style="color:var(--mddl)"><i class="dash"></i>MDDL</span>
+        <span style="color:var(--silt)"><i class="dash"></i>Silt level</span>
+        <span style="color:var(--twlm)"><i class="dash"></i>Max TWL</span>
+        <span style="color:var(--twln)"><i class="dash"></i>Normal TWL</span>
+        <span><i style="background:#5b3f8a"></i>Crest pts</span>
+        <span><i style="background:#1f6fb2"></i>U/S pts</span>
+        <span><i style="background:#a8641c"></i>D/S pts</span>
+      </div>
+    </div>
+    <div class="banner inf" style="margin-top:11px;font-weight:400">
+      Points <b>C1, C2</b> fix the crest; <b>U1→U4</b> run down the upstream face (U4 = heel); <b>D1→D4</b> run down the downstream face (D4 = toe).
+      Leaving intermediate points collinear reproduces a simple two-slope profile — move them to create compound batters, a d/s fillet or a stepped u/s face.
+    </div>
+  </div>
+
+  <div class="sidebar">
+    <div class="group">
+      <h2>Reference levels</h2>
+      <div class="field"><div class="frow"><label>Deepest foundation RL</label><input type="number" id="rlFdn" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label>Top of dam RL (crest)</label><input type="number" id="rlCrest" step="0.05"><span class="unit">m</span></div></div>
+      <div class="derived">Dam height H = <b id="d-H">—</b> &nbsp;·&nbsp; Base width B = <b id="d-B">—</b><br>
+        Section area = <b id="d-A">—</b> &nbsp;·&nbsp; Centroid from heel = <b id="d-cx">—</b>, above base = <b id="d-cy">—</b></div>
+    </div>
+
+    <div class="group">
+      <h2>10 control points <span class="clause">x measured from heel</span></h2>
+      <table class="cp"><thead><tr><th>Point</th><th>X (m)</th><th>RL (m)</th></tr></thead><tbody id="cp-body"></tbody></table>
+      <div class="hint" style="margin-top:8px">X = horizontal distance downstream of the heel. Heel X is fixed at 0; heel &amp; toe RL are locked to the foundation level; C1 &amp; C2 RL are locked to the crest level.</div>
+    </div>
+
+    <div class="group">
+      <h2>Reservoir &amp; tailwater levels</h2>
+      <div class="field"><div class="frow"><label style="color:var(--mwl)">MWL — max water level</label><input type="number" id="rlMWL" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label style="color:var(--frl)">FRL — full reservoir level</label><input type="number" id="rlFRL" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label style="color:var(--mddl)">MDDL — min draw-down level</label><input type="number" id="rlMDDL" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label style="color:var(--silt)">Silt / sediment level</label><input type="number" id="rlSilt" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label style="color:var(--twlm)">Max TWL (flood tailwater)</label><input type="number" id="rlTWLmax" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label style="color:var(--twln)">Normal TWL (dry weather)</label><input type="number" id="rlTWLn" step="0.05"><span class="unit">m</span></div></div>
+      <div class="derived">Depth at FRL = <b id="d-hFRL">—</b> · at MWL = <b id="d-hMWL">—</b><br>
+        Freeboard above MWL = <b id="d-fb">—</b> &nbsp;<span style="font-size:10.5px">(IS 6512 defers freeboard to IS 10635)</span></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ══════════ TAB 2 — LOADS & MATERIALS ══════════ -->
+<div class="tab-page" id="tab-load">
+ <div class="layout">
+  <div class="stage">
+    <div class="canvas-wrap">
+      <svg id="svg-load" class="stage-svg" viewBox="0 0 1040 700" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="legend">
+        <span><i style="background:var(--dead)"></i>Self weight W</span>
+        <span><i style="background:var(--hydro)"></i>Water thrust / weight</span>
+        <span><i style="background:var(--silt)"></i>Silt</span>
+        <span><i style="background:var(--seismic)"></i>Seismic (inertia + hydrodynamic)</span>
+        <span><i style="background:var(--uplift)"></i>Uplift</span>
+      </div>
+    </div>
+    <div class="banner inf" style="margin-top:11px;font-weight:400" id="load-preview-note"></div>
+    <details open>
+      <summary>Load definitions adopted (IS 6512 : 2019, Cl. 6)</summary>
+      <div class="notes"><ul>
+        <li><b>Dead load — Cl. 6.1.2.2.</b> Unit mass 2 400 kg/m³ for concrete, 2 300 kg/m³ for masonry (preliminary design). Weight = γ<sub>c</sub> × section area, per metre run.</li>
+        <li><b>Reservoir / tailwater — Cl. 6.2.2.</b> Mass of water 1 000 kg/m³, linear static pressure normal to the face. Full tailwater value used for uplift.</li>
+        <li><b>Uplift — Cl. 6.3.2 (a)(b).</b> At the line of drains the head exceeds tailwater head by ⅓ of the reservoir–tailwater differential; gradient extended linearly to reservoir head at the heel and tailwater head at the toe; acts on 100 % of the area. <b>Cl. 6.3.2 (c):</b> for combinations F and G, drains inoperative — straight line from reservoir head to tailwater head. <b>Cl. 6.3.2 (e):</b> uplift is not modified by earthquake.</li>
+        <li><b>Silt — Cl. 6.5.2.</b> Horizontal “silt and water pressure” = equivalent fluid of 1 360 kg/m³; vertical “silt and water” = 1 925 kg/m³. Implemented as the hydrostatic case plus the density increment (360 and 925 kg/m³) over the silt depth, which is algebraically identical.</li>
+        <li><b>Wave — Cl. 6.8.2.</b> P<sub>w</sub> = 20 h<sub>w</sub>² kN per m run, acting 0.375 h<sub>w</sub> above still water level; peak intensity 24 h<sub>w</sub> kPa at 0.125 h<sub>w</sub> above SWL.</li>
+        <li><b>Ice — Cl. 6.6.1.4.</b> 250 kPa over the anticipated contact depth. Normally nil in India.</li>
+        <li><b>Earthquake — Cl. 6.4 → IS 1893.</b> Seismic-coefficient method α<sub>h</sub> = β·I·α₀; inertia either as a rigid body (α<sub>h</sub>·W at the centroid) or by the IS 1893 dam provisions (V<sub>B</sub> = 0.6 α<sub>h</sub>W, M<sub>B</sub> = 0.9 α<sub>h</sub>W·ȳ). Hydrodynamic pressure by Zangar: p<sub>b</sub> = C<sub>m</sub>·α<sub>h</sub>·γ<sub>w</sub>·h with C<sub>m</sub> = 0.735(1 − θ/90), resultant 0.726 p<sub>b</sub>h at 0.412 h above the base.</li>
+        <li><b>Wind — Cl. 6.7.</b> Ignored, as permitted.</li>
+      </ul></div>
+    </details>
+  </div>
+
+  <div class="sidebar">
+    <div class="group">
+      <h2>Materials <span class="clause">Cl. 6.1, 6.2, 6.5</span></h2>
+      <div class="field"><div class="frow"><label>Dam body</label>
+        <select id="bodyType"><option value="concrete">Concrete (2400 kg/m³)</option><option value="masonry">Masonry (2300 kg/m³)</option><option value="custom">Custom</option></select></div></div>
+      <div class="field"><div class="frow"><label>Unit weight of dam, γ<sub>c</sub></label><input type="number" id="gcon" step="0.01"><span class="unit">kN/m³</span></div></div>
+      <div class="field"><div class="frow"><label>Unit weight of water, γ<sub>w</sub></label><input type="number" id="gwat" step="0.01"><span class="unit">kN/m³</span></div></div>
+      <div class="field"><div class="frow"><label>Silt — horizontal equiv. fluid</label><input type="number" id="gsiltH" step="0.01"><span class="unit">kN/m³</span></div></div>
+      <div class="field"><div class="frow"><label>Silt — vertical equiv. fluid</label><input type="number" id="gsiltV" step="0.01"><span class="unit">kN/m³</span></div></div>
+      <div class="field"><div class="frow"><label>Cube strength f<sub>c</sub> (1 year)</label><input type="number" id="fck" step="0.5"><span class="unit">MPa</span></div></div>
+      <div class="hint">f<sub>c</sub> drives the permissible tensile stresses of Table 2 and the Cl. 6.13.2.2 strength requirement.</div>
+      <div class="field"><div class="frow"><label>Tension checked on</label>
+        <select id="tensBasis">
+          <option value="both">More critical of σ and σ₁</option>
+          <option value="normal">Vertical normal stress σ only</option>
+          <option value="principal">Principal stress σ₁ only</option>
+        </select></div></div>
+      <div class="hint">IS 6512 does not state which stress the tension limit applies to. “More critical” is the conservative reading; “vertical normal stress” matches the classical middle-third check used in most Indian textbooks.</div>
+    </div>
+
+    <div class="group">
+      <h2>Sliding plane properties <span class="clause">Cl. 6.12</span></h2>
+      <div class="field"><div class="frow"><label>Plane considered</label>
+        <select id="slidePlane">
+          <option value="dam_inv">Dam / contact — thoroughly investigated</option>
+          <option value="dam_oth">Dam / contact — others</option>
+          <option value="fdn">Within the foundation</option>
+        </select></div></div>
+      <div class="field"><div class="frow"><label>Coefficient of friction, tan φ</label><input type="number" id="tanphi" step="0.01"><span class="unit">—</span></div></div>
+      <div class="field"><div class="frow"><label>Cohesion, c</label><input type="number" id="cohesion" step="10"><span class="unit">kPa</span></div></div>
+      <div class="hint">IS 6512 notes tan φ typically 0.65–0.75 and average joint shear strength ≈ 1 400 kPa (poor rock) to 4 000 kPa (good rock). Determine by test for final design (IS 7746).</div>
+      <div class="field"><div class="frow"><label>Foundation compressive strength</label><input type="number" id="fdnUCS" step="1"><span class="unit">MPa</span></div></div>
+      <div class="hint">Checked against the Cl. 6.10.4 factors of safety: 4.0 for B, 2.7 for A &amp; C, 1.3 for D–G.</div>
+    </div>
+
+    <div class="group">
+      <h2>Uplift <span class="clause">Cl. 6.3.2</span></h2>
+      <div class="field"><div class="frow"><label>Line of drains, from heel</label><input type="number" id="xDrain" step="0.25"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label>Residual head fraction at drain</label><input type="number" id="upFrac" step="0.01"><span class="unit">—</span></div></div>
+      <div class="hint">IS value = 0.333 (⅓ of the reservoir–tailwater differential above tailwater head). Combinations F and G ignore the drain entirely.</div>
+    </div>
+
+    <div class="group">
+      <h2>Earthquake <span class="clause">Cl. 6.4 · IS 1893</span></h2>
+      <div class="field"><div class="frow"><label>Seismic zone</label>
+        <select id="zone"><option value="II">II (α₀ = 0.02)</option><option value="III">III (α₀ = 0.04)</option><option value="IV">IV (α₀ = 0.05)</option><option value="V">V (α₀ = 0.08)</option></select></div></div>
+      <div class="field"><div class="frow"><label>Importance factor, I</label><input type="number" id="impI" step="0.1"><span class="unit">—</span></div></div>
+      <div class="field"><div class="frow"><label>Soil–foundation factor, β</label><input type="number" id="beta" step="0.05"><span class="unit">—</span></div></div>
+      <div class="field"><div class="frow"><label>Override α<sub>h</sub> (0 = auto)</label><input type="number" id="ahOv" step="0.005"><span class="unit">—</span></div></div>
+      <div class="field"><div class="frow"><label>α<sub>v</sub> / α<sub>h</sub> ratio</label><input type="number" id="avRatio" step="0.05"><span class="unit">—</span></div></div>
+      <div class="field"><div class="frow"><label>Inertia model</label>
+        <select id="seisMethod"><option value="rigid">Rigid body — α_h·W at centroid</option><option value="is1893">IS 1893 dam — 0.6α_hW / 0.9α_hWȳ</option></select></div></div>
+      <div class="field"><div class="frow"><label>Hydrodynamic on tailwater</label>
+        <select id="hydroTW"><option value="0">Neglect (usual)</option><option value="1">Include</option></select></div></div>
+      <div class="derived">Design α<sub>h</sub> = <b id="d-ah">—</b> &nbsp;·&nbsp; α<sub>v</sub> = <b id="d-av">—</b><br>
+        Zangar θ = <b id="d-theta">—</b> &nbsp;·&nbsp; C<sub>m</sub> = <b id="d-cm">—</b></div>
+    </div>
+
+    <div class="group">
+      <h2>Wave &amp; ice <span class="clause">Cl. 6.8, 6.6</span></h2>
+      <div class="field"><div class="frow"><label>Wave height h<sub>w</sub> at FRL</label><input type="number" id="hwFRL" step="0.05"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label>Wave height h<sub>w</sub> at MWL</label><input type="number" id="hwMWL" step="0.05"><span class="unit">m</span></div></div>
+      <div class="hint">Wind of 120 km/h at FRL and ⅔ of the maximum at MWL (Cl. 6.8.3.2); compute h<sub>w</sub> by Saville's method.</div>
+      <div class="field"><div class="frow"><label>Ice contact depth</label><input type="number" id="iceDepth" step="0.1"><span class="unit">m</span></div></div>
+      <div class="field"><div class="frow"><label>Ice pressure</label><input type="number" id="icePress" step="10"><span class="unit">kPa</span></div></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ══════════ TAB 3 — STABILITY CHECK ══════════ -->
+<div class="tab-page" id="tab-stab">
+ <div class="layout">
+  <div class="stage">
+    <div class="stage-toolbar">
+      <div class="seg" id="seg-combo"></div>
+    </div>
+    <div class="stage-toolbar">
+      <span style="font-size:11.5px;color:var(--ink-soft)" id="combo-desc"></span>
+      <div class="spacer"></div>
+      <div class="seg" id="seg-eqdir">
+        <button data-v="1">EQ → downstream</button><button data-v="-1">EQ ← upstream</button>
+      </div>
+      <button class="btn" id="btn-print">Print</button>
+    </div>
+    <div id="stab-banner"></div>
+    <div class="canvas-wrap">
+      <svg id="svg-stab" class="stage-svg" viewBox="0 0 1040 920" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="legend">
+        <span><i style="background:var(--dead)"></i>Weight</span>
+        <span><i style="background:var(--hydro)"></i>Water</span>
+        <span><i style="background:var(--silt)"></i>Silt</span>
+        <span><i style="background:var(--seismic)"></i>Seismic</span>
+        <span><i style="background:var(--uplift)"></i>Uplift</span>
+        <span><i style="background:#111"></i>Resultant</span>
+      </div>
+    </div>
+    <div class="status-strip" id="status-strip"></div>
+
+    <details open>
+      <summary>Force and moment schedule (per metre run)</summary>
+      <div class="tbl-wrap"><table class="res" id="tbl-forces"></table></div>
+    </details>
+    <details>
+      <summary>Stress check detail</summary>
+      <div class="tbl-wrap"><table class="res" id="tbl-stress"></table></div>
+    </details>
+    <details>
+      <summary>Uplift pressure diagram values</summary>
+      <div class="tbl-wrap"><table class="res" id="tbl-uplift"></table></div>
+    </details>
+  </div>
+
+  <div class="sidebar">
+    <div class="group"><h2>Governing criteria for this case</h2><div id="crit-box"></div></div>
+    <div class="group">
+      <h2>Custom case settings</h2>
+      <div class="hint">Only used when combination <b>X (custom)</b> is selected.</div>
+      <div class="field"><div class="frow"><label>Reservoir level</label>
+        <select id="cxRes"><option value="none">Empty</option><option value="MDDL">MDDL</option><option value="FRL">FRL</option><option value="MWL">MWL</option></select></div></div>
+      <div class="field"><div class="frow"><label>Tailwater level</label>
+        <select id="cxTW"><option value="none">None</option><option value="normal">Normal TWL</option><option value="max">Max TWL</option></select></div></div>
+      <div class="field"><div class="frow"><label>Uplift</label>
+        <select id="cxUp"><option value="normal">Normal (drains working)</option><option value="extreme">Extreme (drains inoperative)</option><option value="none">None</option></select></div></div>
+      <div class="field"><div class="frow"><label>Earthquake</label>
+        <select id="cxEQ"><option value="0">No</option><option value="1">Yes</option></select></div></div>
+      <div class="field"><div class="frow"><label>Silt</label>
+        <select id="cxSilt"><option value="1">Include</option><option value="0">Exclude</option></select></div></div>
+      <div class="field"><div class="frow"><label>Wave</label>
+        <select id="cxWave"><option value="1">Include</option><option value="0">Exclude</option></select></div></div>
+      <div class="field"><div class="frow"><label>Ice</label>
+        <select id="cxIce"><option value="0">Exclude</option><option value="1">Include</option></select></div></div>
+      <div class="field"><div class="frow"><label>Partial FoS set</label>
+        <select id="cxFoS"><option value="ABC">A/B/C (F<sub>φ</sub>=1.5)</option><option value="DE">D/E (1.2)</option><option value="FG">F/G (1.0)</option></select></div></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<!-- ══════════ TAB 4 — SUMMARY ══════════ -->
+<div class="tab-page" id="tab-summ">
+  <div class="wide">
+    <h3 class="sec">Design summary — all load combinations of IS 6512 : 2019, Cl. 5.1</h3>
+    <div id="summ-head"></div>
+    <div class="tbl-wrap" style="margin-top:10px"><table class="res" id="tbl-summary"></table></div>
+
+    <h3 class="sec">Stresses and criteria</h3>
+    <div class="tbl-wrap"><table class="res" id="tbl-summary2"></table></div>
+
+    <h3 class="sec">Section and level schedule</h3>
+    <div class="tbl-wrap"><table class="res" id="tbl-geomsumm"></table></div>
+
+    <h3 class="sec">Criteria applied</h3>
+    <div class="notes" id="criteria-notes"></div>
+
+    <h3 class="sec">Assumptions, limitations and verification</h3>
+    <div class="notes" id="limit-notes"></div>
+    <div style="margin-top:14px" class="no-print">
+      <button class="btn primary" id="btn-print2">Print / save as PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ═══════════════════════════════════════════════════════════════════
+   SOLID GRAVITY DAM — STABILITY ANALYSIS TO IS 6512 : 2019
+   Units: length m · force kN per metre run · stress kPa (MPa where shown)
+   ═══════════════════════════════════════════════════════════════════ */
+
+const G = 9.81;
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+/* ---------- default state = sample dam (large Indian rubble-concrete
+   gravity dam, 103 m high, 70 m base, 14.8 m crest, break at 66.5 m) ---------- */
+function sampleState(){
+  return {
+    rlFdn:561.00, rlCrest:664.00,
+    rlMWL:655.00, rlFRL:652.75, rlMDDL:610.00, rlSilt:591.00,
+    rlTWLmax:572.00, rlTWLn:566.00,
+    pts:{
+      c1:{x:6.97 , rl:664.00}, c2:{x:21.77, rl:664.00},
+      u1:{x:6.97 , rl:645.75}, u2:{x:6.97 , rl:627.50}, u3:{x:3.485, rl:594.25}, u4:{x:0.00 , rl:561.00},
+      d1:{x:21.77, rl:645.75}, d2:{x:21.77, rl:627.50}, d3:{x:45.885,rl:594.25}, d4:{x:70.00, rl:561.00}
+    },
+    bodyType:'concrete', gcon:23.544, gwat:9.81, gsiltH:13.342, gsiltV:18.884,
+    fck:20, tensBasis:'both', slidePlane:'dam_inv', tanphi:1.00, cohesion:1500, fdnUCS:50,
+    xDrain:7.00, upFrac:1/3,
+    zone:'IV', impI:3.0, beta:1.0, ahOv:0, avRatio:0.5, seisMethod:'rigid', hydroTW:0,
+    hwFRL:2.50, hwMWL:1.67, iceDepth:0, icePress:250,
+    combo:'B', eqDirManual:0,
+    cxRes:'FRL', cxTW:'normal', cxUp:'normal', cxEQ:'0', cxSilt:'1', cxWave:'1', cxIce:'0', cxFoS:'ABC'
+  };
+}
+let S = sampleState();
+
+const PT_ORDER = ['c1','c2','u1','u2','u3','u4','d1','d2','d3','d4'];
+const PT_META = {
+  c1:{n:'C1',d:'Crest — u/s edge',  cls:'cr', lockRL:'crest'},
+  c2:{n:'C2',d:'Crest — d/s edge',  cls:'cr', lockRL:'crest'},
+  u1:{n:'U1',d:'U/S face — upper',  cls:'us'},
+  u2:{n:'U2',d:'U/S face — break',  cls:'us'},
+  u3:{n:'U3',d:'U/S face — lower',  cls:'us'},
+  u4:{n:'U4',d:'HEEL',              cls:'us', lockX:true, lockRL:'fdn'},
+  d1:{n:'D1',d:'D/S face — upper',  cls:'ds'},
+  d2:{n:'D2',d:'D/S face — break',  cls:'ds'},
+  d3:{n:'D3',d:'D/S face — lower',  cls:'ds'},
+  d4:{n:'D4',d:'TOE',               cls:'ds', lockRL:'fdn'}
+};
+const A0 = {II:0.02, III:0.04, IV:0.05, V:0.08};
+
+/* ── partial FoS against sliding, IS 6512 Table 1 ── */
+const FOS_SET = {
+  ABC:{Fphi:1.5, Fc:{dam_inv:3.6, dam_oth:4.0, fdn:4.5}},
+  DE :{Fphi:1.2, Fc:{dam_inv:2.4, dam_oth:2.7, fdn:3.0}},
+  FG :{Fphi:1.0, Fc:{dam_inv:1.2, dam_oth:1.35,fdn:1.5}}
+};
+/* ── foundation strength FoS, Cl. 6.10.4 ── */
+const FDN_FOS = {A:2.7, B:4.0, C:2.7, D:1.3, E:1.3, F:1.3, G:1.3, X:1.3};
+/* ── permissible tensile stress, Table 2 (concrete / masonry as ×f_c) ── */
+const TENS = {A:{c:0,m:0}, B:{c:0,m:0}, C:{c:0.01,m:0.005}, D:{c:0.02,m:0.01},
+              E:{c:0.02,m:0.01}, F:{c:0.02,m:0.01}, G:{c:0.04,m:0.02}, X:{c:0.02,m:0.01}};
+
+/* ── load combinations, IS 6512 Cl. 5.1 ── */
+const COMBOS = {
+ A:{lab:'A', title:'Construction condition',
+    desc:'Dam completed, no water in reservoir and no tailwater.',
+    res:'none', tw:'none', up:'none', eq:false, silt:false, wave:false, ice:false, fos:'ABC', dir:1,
+    tensFace:'ds', tensNote:'No tensile stress permitted at the d/s face (Cl. 6.13.2.3 b).'},
+ B:{lab:'B', title:'Normal operation',
+    desc:'Full reservoir (FRL), normal dry-weather tailwater, normal uplift, ice and silt if applicable.',
+    res:'FRL', tw:'normal', up:'normal', eq:false, silt:true, wave:true, ice:true, fos:'ABC', dir:1,
+    tensFace:'us', tensNote:'No tensile stress permitted at the u/s face (Cl. 6.13.2.3 a).'},
+ C:{lab:'C', title:'Flood discharge',
+    desc:'Reservoir at MWL, all gates open, tailwater at flood level, normal uplift, silt if applicable.',
+    res:'MWL', tw:'max', up:'normal', eq:false, silt:true, wave:true, ice:false, fos:'ABC', dir:1,
+    tensFace:'us', tensNote:'Nominal tension ≤ 0.01 f_c (Table 2).'},
+ D:{lab:'D', title:'Construction + earthquake',
+    desc:'Combination A with earthquake. Inertia toward the upstream is normally critical.',
+    res:'none', tw:'none', up:'none', eq:true, silt:false, wave:false, ice:false, fos:'DE', dir:-1,
+    tensFace:'ds', tensNote:'Nominal tension ≤ value for condition E, i.e. 0.02 f_c (Cl. 6.13.2.3 b).'},
+ E:{lab:'E', title:'Normal operation + earthquake',
+    desc:'Combination B with earthquake but no ice.',
+    res:'FRL', tw:'normal', up:'normal', eq:true, silt:true, wave:true, ice:false, fos:'DE', dir:1,
+    tensFace:'us', tensNote:'Nominal tension ≤ 0.02 f_c (Table 2).'},
+ F:{lab:'F', title:'Flood discharge + extreme uplift',
+    desc:'Combination C but with extreme uplift — drains inoperative.',
+    res:'MWL', tw:'max', up:'extreme', eq:false, silt:true, wave:true, ice:false, fos:'FG', dir:1,
+    tensFace:'us', tensNote:'Nominal tension ≤ 0.02 f_c (Table 2).'},
+ G:{lab:'G', title:'Normal + earthquake + extreme uplift',
+    desc:'Combination E but with extreme uplift — drains inoperative.',
+    res:'FRL', tw:'normal', up:'extreme', eq:true, silt:true, wave:true, ice:false, fos:'FG', dir:1,
+    tensFace:'us', tensNote:'Nominal tension ≤ 0.04 f_c (Table 2).'},
+ X:{lab:'X', title:'Custom case',
+    desc:'User-defined combination — set the options in the right-hand panel.',
+    res:'FRL', tw:'normal', up:'normal', eq:false, silt:true, wave:true, ice:false, fos:'ABC', dir:1,
+    tensFace:'us', tensNote:'Permissible tension taken as for condition E unless changed.'}
+};
+const COMBO_KEYS = ['A','B','C','D','E','F','G','X'];
+
+/* ═══════════ helpers ═══════════ */
+const fmt = (x,n)=>{ n = (n===undefined)?2:n;
+  return (x===null||x===undefined||!isFinite(x)) ? '—'
+    : x.toLocaleString('en-IN',{minimumFractionDigits:n,maximumFractionDigits:n}); };
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e;}
+function txt(parent,x,y,s,o){o=o||{};
+  const t=el('text',{x:x,y:y,'font-family':o.mono===false?"'IBM Plex Sans',sans-serif":"'IBM Plex Mono',monospace",
+    'font-size':o.size||11,'font-weight':o.weight||600,fill:o.color||'var(--ink)',
+    'text-anchor':o.anchor||'start'},parent);
+  t.textContent=s;
+  if(o.halo!==false){t.setAttribute('paint-order','stroke');t.setAttribute('stroke',o.haloColor||'#fbfaf7');t.setAttribute('stroke-width','3.4');}
+  if(o.rot) t.setAttribute('transform','rotate('+o.rot+' '+x+' '+y+')');
+  return t;}
+function arrow(parent,x1,y1,x2,y2,color,w){
+  w=w||2.2; const g=el('g',{},parent);
+  el('line',{x1:x1,y1:y1,x2:x2,y2:y2,stroke:color,'stroke-width':w,'stroke-linecap':'round'},g);
+  const a=Math.atan2(y2-y1,x2-x1), hl=8.5;
+  const p1x=x2+hl*Math.cos(a+Math.PI-0.36), p1y=y2+hl*Math.sin(a+Math.PI-0.36);
+  const p2x=x2+hl*Math.cos(a+Math.PI+0.36), p2y=y2+hl*Math.sin(a+Math.PI+0.36);
+  el('polygon',{points:x2+','+y2+' '+p1x+','+p1y+' '+p2x+','+p2y,fill:color},g);
+  return g;}
+
+/* ═══════════ geometry ═══════════ */
+function Y(rl){ return rl - S.rlFdn; }            // elevation above deepest foundation
+function P(k){ return {x:S.pts[k].x, y:Y(S.pts[k].rl)}; }
+
+function polyOrder(){ return ['c1','c2','d1','d2','d3','d4','u4','u3','u2','u1']; }
+
+function geom(){
+  const poly = polyOrder().map(P);
+  // shoelace
+  let A2=0, Cx=0, Cy=0;
+  for(let i=0;i<poly.length;i++){
+    const p=poly[i], q=poly[(i+1)%poly.length];
+    const cr = p.x*q.y - q.x*p.y;
+    A2 += cr; Cx += (p.x+q.x)*cr; Cy += (p.y+q.y)*cr;
+  }
+  const Asig = A2/2, area = Math.abs(Asig);
+  const cx = area>1e-9 ? Cx/(6*Asig) : 0;
+  const cy = area>1e-9 ? Cy/(6*Asig) : 0;
+  const heel = P('u4'), toe = P('d4');
+  const B = toe.x - heel.x;
+  const H = S.rlCrest - S.rlFdn;
+  return {poly:poly, area:area, cx:cx, cy:cy, B:B, H:H, heel:heel, toe:toe,
+          usFace:['c1','u1','u2','u3','u4'].map(P), dsFace:['c2','d1','d2','d3','d4'].map(P)};
+}
+
+/* horizontal offset of a face polyline at elevation y */
+function faceXat(face,y){
+  for(let i=0;i<face.length-1;i++){
+    const a=face[i], b=face[i+1];        // a above b
+    if(y<=a.y+1e-9 && y>=b.y-1e-9){
+      const dy=a.y-b.y;
+      return dy<1e-9 ? b.x : b.x + (y-b.y)/dy*(a.x-b.x);
+    }
+  }
+  return y>face[0].y ? face[0].x : face[face.length-1].x;
+}
+
+/* vertical component of fluid pressure on a face.
+   sign=+1 for the u/s face, -1 for the d/s face; returns {F,Mx} with Mx about x=0 */
+function vertOnFace(face,wl,gamma,sign){
+  let A=0, M=0;
+  for(let i=0;i<face.length-1;i++){
+    let t=face[i], b=face[i+1];
+    let xt=t.x, yt=t.y, xb=b.x, yb=b.y;
+    if(yb>=wl-1e-9) continue;
+    if(yt>wl){ const f=(wl-yb)/(yt-yb); xt = xb + f*(xt-xb); yt = wl; }
+    const dx=xt-xb, dy=yt-yb;
+    A += dx*(wl-(yt+yb)/2);
+    M += dx*( xb*(wl-yb) + (dx*(wl-yb) - xb*dy)/2 - dx*dy/3 );
+  }
+  return {F: sign*A*gamma, Mx: sign*M*gamma};
+}
+
+/* ═══════════ seismic parameters ═══════════ */
+function seismic(g){
+  const ah = S.ahOv>0 ? S.ahOv : (S.beta*S.impI*(A0[S.zone]||0.05));
+  const av = ah*S.avRatio;
+  return {ah:ah, av:av};
+}
+/* Zangar face angle per IS 1893 rule for partly-sloping u/s faces */
+function zangar(g,h){
+  if(h<=0) return {theta:0, Cm:0.735};
+  const wl = h;                                   // water surface elevation above base
+  const face = g.usFace;
+  // height of the vertical (or near-vertical) top portion within the water depth
+  let hv = 0;
+  for(let i=0;i<face.length-1;i++){
+    const a=face[i], b=face[i+1];
+    if(b.y>=wl) continue;
+    const yTop = Math.min(a.y, wl);
+    if(yTop<=b.y) continue;
+    const dy=a.y-b.y, dx=Math.abs(a.x-b.x);
+    if(dy>1e-9 && dx/dy < 0.02) hv += (yTop - b.y);
+    else break;
+  }
+  let theta = 0;
+  if(hv < h/2){
+    const xw = faceXat(face, wl), xh = face[face.length-1].x;
+    theta = Math.atan(Math.abs(xw-xh)/h)*180/Math.PI;
+  }
+  return {theta:theta, Cm:0.735*(1-theta/90)};
+}
+
+/* ═══════════ core analysis ═══════════ */
+function resolveCombo(key){
+  const base = COMBOS[key];
+  if(key!=='X') return base;
+  return Object.assign({},base,{
+    res:S.cxRes, tw:S.cxTW, up:S.cxUp, eq:(S.cxEQ==='1'),
+    silt:(S.cxSilt==='1'), wave:(S.cxWave==='1'), ice:(S.cxIce==='1'), fos:S.cxFoS});
+}
+function resLevel(tag){
+  if(tag==='none') return null;
+  if(tag==='FRL')  return S.rlFRL;
+  if(tag==='MWL')  return S.rlMWL;
+  if(tag==='MDDL') return S.rlMDDL;
+  return null;
+}
+function twLevel(tag){
+  if(tag==='none') return null;
+  if(tag==='normal') return S.rlTWLn;
+  if(tag==='max')    return S.rlTWLmax;
+  return null;
+}
+
+function analyse(key){
+  const g = geom(), C = resolveCombo(key);
+  const B = g.B, gw = S.gwat;
+  const hRL = resLevel(C.res),  h  = hRL===null ? 0 : Math.max(0, Y(hRL));
+  const tRL = twLevel(C.tw),    ht = tRL===null ? 0 : Math.max(0, Y(tRL));
+  const hs0 = Math.max(0, Y(S.rlSilt));
+  const hs  = C.silt ? Math.min(hs0, h) : 0;
+  const sm  = seismic(g);
+  const dir = (key===S.combo && S.eqDirManual!==0) ? S.eqDirManual : C.dir;
+
+  const F = [];   // {grp,name,V,H,x,y,note}  V + = down, H + = downstream, x from heel, y above base
+  const add = (grp,name,V,H,x,y,note)=>F.push({grp:grp,name:name,V:V||0,H:H||0,x:x,y:y,note:note||''});
+
+  /* — dead load — */
+  const W = S.gcon*g.area;
+  add('Dead load','Self weight of section, W', W, 0, g.cx-g.heel.x, g.cy, 'γ_c × A = '+fmt(S.gcon)+' × '+fmt(g.area,1));
+
+  /* — reservoir — */
+  let Ph=0;
+  if(h>0){
+    Ph = 0.5*gw*h*h;
+    add('Reservoir','Hydrostatic thrust, P_h', 0, Ph, null, h/3, '½γ_w h², h = '+fmt(h)+' m');
+    const vw = vertOnFace(g.usFace, h, gw, +1);
+    if(Math.abs(vw.F)>1e-6) add('Reservoir','Water weight on u/s face, P_v', vw.F, 0, vw.Mx/vw.F - g.heel.x, null,
+      'γ_w × area of water vertically above the battered u/s face');
+  }
+  /* — tailwater — */
+  if(ht>0){
+    const Pt = 0.5*gw*ht*ht;
+    add('Tailwater','Tailwater thrust, P_t', 0, -Pt, null, ht/3, '½γ_w h_t², h_t = '+fmt(ht)+' m');
+    const vt = vertOnFace(g.dsFace, ht, gw, -1);
+    if(Math.abs(vt.F)>1e-6) add('Tailwater','Water weight on d/s face', vt.F, 0, vt.Mx/vt.F - g.heel.x, null,'');
+  }
+  /* — silt (density increment over the hydrostatic case) — */
+  if(hs>0){
+    const dH = S.gsiltH - gw, dV = S.gsiltV - gw;
+    const Pe = 0.5*dH*hs*hs;
+    add('Silt','Silt thrust increment, P_s', 0, Pe, null, hs/3, '½(γ_sh−γ_w)h_s², h_s = '+fmt(hs)+' m');
+    const vs = vertOnFace(g.usFace, hs, dV, +1);
+    if(Math.abs(vs.F)>1e-6) add('Silt','Silt weight on u/s face', vs.F, 0, vs.Mx/vs.F - g.heel.x, null,'');
+  }
+  /* — wave — */
+  if(C.wave && h>0){
+    const hw = (C.res==='MWL') ? S.hwMWL : S.hwFRL;
+    if(hw>0){ const Pw = 20*hw*hw;
+      add('Wave','Wave force, P_w', 0, Pw, null, h+0.375*hw, '20 h_w², h_w = '+fmt(hw)+' m'); }
+  }
+  /* — ice — */
+  if(C.ice && S.iceDepth>0 && S.icePress>0){
+    const Pi = S.icePress*S.iceDepth;
+    add('Ice','Ice thrust, P_i', 0, Pi, null, h>0?h-S.iceDepth/2:0, fmt(S.icePress,0)+' kPa × '+fmt(S.iceDepth)+' m');
+  }
+  /* — uplift — */
+  let up = {U:0, xU:B/2, uHeel:0, uDrain:null, uToe:0, xd:null, mode:C.up};
+  if(C.up!=='none' && (h>0||ht>0)){
+    const uH = gw*h, uT = gw*ht;
+    // centroid of a trapezoid with ordinate a at the near end and b at distance L:
+    //   x̄ = (L/3)·(a + 2b)/(a + b)   measured from the near end
+    if(C.up==='extreme'){
+      up.uHeel=uH; up.uToe=uT;
+      up.U = 0.5*(uH+uT)*B;
+      up.xU = (uH+uT)>1e-9 ? (B/3)*(uH+2*uT)/(uH+uT) : B/2;
+    }else{
+      const xd = clamp(S.xDrain, 0.01*B, 0.99*B);
+      const uD = gw*(ht + S.upFrac*(h-ht));
+      const A1=0.5*(uH+uD)*xd,          x1=(uH+uD)>1e-9 ? (xd/3)*(uH+2*uD)/(uH+uD) : xd/2;
+      const L2=B-xd, A2=0.5*(uD+uT)*L2, x2=xd + ((uD+uT)>1e-9 ? (L2/3)*(uD+2*uT)/(uD+uT) : L2/2);
+      up.U=A1+A2; up.xU=(A1+A2)>1e-9 ? (A1*x1+A2*x2)/(A1+A2) : B/2;
+      up.uHeel=uH; up.uDrain=uD; up.uToe=uT; up.xd=xd;
+    }
+    add('Uplift','Uplift force, U', -up.U, 0, up.xU, 0,
+        C.up==='extreme'?'Cl. 6.3.2(c) — drains inoperative':'Cl. 6.3.2(a)(b) — drains operative');
+  }
+
+  /* — earthquake — */
+  let zg = {theta:0,Cm:0.735};
+  if(C.eq){
+    if(S.seisMethod==='is1893'){
+      const VB = 0.6*sm.ah*W, lever = 1.5*g.cy;
+      add('Earthquake','Inertia of dam, V_B = 0.6α_hW', 0, dir*VB, null, lever,
+          'IS 1893 dam provisions; M_B = 0.9α_hWȳ → lever '+fmt(lever)+' m');
+    }else{
+      add('Earthquake','Inertia of dam, α_h·W', 0, dir*sm.ah*W, null, g.cy,
+          'α_h = '+fmt(sm.ah,3)+', acting at the centroid');
+    }
+    if(h>0){
+      zg = zangar(g,h);
+      const pb = zg.Cm*sm.ah*gw*h;
+      const Pe = 0.726*pb*h;
+      add('Earthquake','Hydrodynamic (Zangar), P_e', 0, dir*Pe, null, 0.412*h,
+          'p_b = C_m α_h γ_w h = '+fmt(pb,1)+' kPa, C_m = '+fmt(zg.Cm,3)+', θ = '+fmt(zg.theta,2)+'°');
+    }
+    if(S.hydroTW==='1' && ht>0){
+      const zt = 0.735, pbt = zt*sm.ah*gw*ht, Pet = 0.726*pbt*ht;
+      add('Earthquake','Hydrodynamic on tailwater', 0, dir*(-Pet), null, 0.412*ht,'');
+    }
+    if(sm.av>0){
+      add('Earthquake','Vertical seismic, α_v·W (upward)', -sm.av*W, 0, g.cx-g.heel.x, null,
+          'α_v = '+fmt(sm.av,3)+'; uplift unchanged per Cl. 6.3.2(e)');
+    }
+  }
+
+  /* — resolve — */
+  let SV=0, SH=0, Mv=0, Mh=0, Wgross=0;
+  F.forEach(function(f){
+    SV += f.V; SH += f.H;
+    if(f.V) { Mv += f.V*(f.x||0); if(f.V>0) Wgross += f.V; }
+    if(f.H) { Mh += f.H*(f.y||0); }
+  });
+  const Mheel = Mv + Mh;
+  const xbar  = Math.abs(SV)>1e-9 ? Mheel/SV : NaN;
+  const e     = xbar - B/2;
+  const pv    = SV/B;
+  const sHeel = pv*(1 - 6*e/B);
+  const sToe  = pv*(1 + 6*e/B);
+
+  /* face angles for principal stresses */
+  const usTop=g.usFace[0], usBot=g.usFace[g.usFace.length-1];
+  const dsTop=g.dsFace[0], dsBot=g.dsFace[g.dsFace.length-1];
+  // use the lowest segment of each face (the one meeting the base)
+  const usSeg={a:g.usFace[g.usFace.length-2], b:usBot};
+  const dsSeg={a:g.dsFace[g.dsFace.length-2], b:dsBot};
+  const tanU = (usSeg.a.y-usSeg.b.y)>1e-6 ? (usSeg.a.x-usSeg.b.x)/(usSeg.a.y-usSeg.b.y) : 0;
+  const tanD = (dsSeg.a.y-dsSeg.b.y)>1e-6 ? (dsSeg.b.x-dsSeg.a.x)/(dsSeg.a.y-dsSeg.b.y) : 0;
+
+  const pHeelW = gw*Math.max(0,h-hs) + S.gsiltH*hs;   // horizontal water(+silt) intensity at heel
+  const pToeW  = gw*ht;
+  const s1Heel = sHeel*(1+tanU*tanU) - pHeelW*tanU*tanU;
+  const s1Toe  = sToe *(1+tanD*tanD) - pToeW *tanD*tanD;
+  const tHeel  = -(sHeel - pHeelW)*tanU;
+  const tToe   =  (sToe  - pToeW )*tanD;
+
+  /* sliding — IS 6512 Cl. 6.12.2.1 */
+  const fs = FOS_SET[C.fos];
+  const Fphi = fs.Fphi, Fc = fs.Fc[S.slidePlane];
+  const Pnet = Math.abs(SH);
+  const Fslide = Pnet>1e-6 ? ((SV*S.tanphi)/Fphi + (S.cohesion*B)/Fc)/Pnet : Infinity;
+  const SFconv = Pnet>1e-6 && SV>1e-9 ? Pnet/SV : 0;
+  const SFF    = Pnet>1e-6 ? (SV*S.tanphi + S.cohesion*B)/Pnet : Infinity;
+
+  /* overturning — about the edge the resultant leans toward (Cl. 6.11, informative) */
+  const pivotToe = (e >= 0);
+  let Mres=0, Movt=0;
+  F.forEach(function(f){
+    const armV = pivotToe ? (B-(f.x||0)) : (f.x||0);
+    if(f.V>0) Mres += f.V*armV; else if(f.V<0) Movt += (-f.V)*armV;
+    const hh=f.H, yy=f.y||0;
+    if(pivotToe){ if(hh>0) Movt += hh*yy; else if(hh<0) Mres += (-hh)*yy; }
+    else        { if(hh>0) Mres += hh*yy; else if(hh<0) Movt += (-hh)*yy; }
+  });
+  const FSot = Movt>1e-6 ? Mres/Movt : Infinity;
+
+  /* checks */
+  const tensAllow = (S.bodyType==='masonry'?TENS[key].m:TENS[key].c)*S.fck*1000; // kPa
+  const critFace = C.tensFace;
+  const sN = critFace==='us' ? sHeel  : sToe;
+  const sP = critFace==='us' ? s1Heel : s1Toe;
+  const sigCrit  = S.tensBasis==='normal' ? sN : (S.tensBasis==='principal' ? sP : Math.min(sN,sP));
+  const tensOK   = sigCrit >= -tensAllow - 1e-6;
+  const noTension= (sHeel>=-1e-6 && sToe>=-1e-6);
+  const inMiddle = Math.abs(e) <= B/6 + 1e-9;
+  const sMax     = Math.max(s1Heel, s1Toe, sHeel, sToe);
+  const fdnFoS   = FDN_FOS[key];
+  const fdnAllow = (S.fdnUCS*1000)/fdnFoS;      // kPa
+  const fdnOK    = sMax <= fdnAllow;
+  const concWork = sMax <= 7000;                 // Cl. 6.13.2.2 allowable working stress 7 N/mm²
+  const fckReq   = Math.max((S.bodyType==='masonry'?5:4)*sMax/1000, S.bodyType==='masonry'?12.5:14);
+  const concOK   = concWork && S.fck >= fckReq - 1e-9;
+  const slideOK  = Fslide >= 1.0;
+  const baseOK   = xbar>=0 && xbar<=B;
+
+  return {key:key, C:C, g:g, F:F, h:h, ht:ht, hs:hs, up:up, sm:sm, zg:zg, dir:dir,
+    W:W, Wgross:Wgross, SV:SV, SH:SH, Mv:Mv, Mh:Mh, Mheel:Mheel, xbar:xbar, e:e, pv:pv,
+    sHeel:sHeel, sToe:sToe, s1Heel:s1Heel, s1Toe:s1Toe, tHeel:tHeel, tToe:tToe,
+    tanU:tanU, tanD:tanD, pHeelW:pHeelW, pToeW:pToeW,
+    Fphi:Fphi, Fc:Fc, Fslide:Fslide, SFconv:SFconv, SFF:SFF, Mres:Mres, Movt:Movt, FSot:FSot,
+    tensAllow:tensAllow, tensOK:tensOK, sigCrit:sigCrit, critFace:critFace,
+    noTension:noTension, inMiddle:inMiddle, sMax:sMax, fdnFoS:fdnFoS, fdnAllow:fdnAllow, fdnOK:fdnOK,
+    concOK:concOK, concWork:concWork, fckReq:fckReq, slideOK:slideOK, baseOK:baseOK,
+    pass: slideOK && tensOK && fdnOK && concOK && baseOK};
+}
+
+/* ═══════════ drawing ═══════════ */
+function mapper(svgW,svgH,g,padBottom,padTop){
+  const margin=62, pb=padBottom||0, pt=padTop||0;
+  const resExt = Math.max(20, 0.55*g.H);
+  const xMin = g.heel.x - resExt, xMax = g.toe.x + Math.max(18,0.30*g.H);
+  const yMin = -Math.max(6, 0.10*g.H), yMax = g.H*1.20 + 4;
+  const pw = svgW - margin*2, ph = svgH - margin*2 - pb - pt;
+  const sc = Math.min(pw/(xMax-xMin), ph/(yMax-yMin));
+  const uw=(xMax-xMin)*sc, uh=(yMax-yMin)*sc;
+  const sx = margin + (pw-uw)/2, sy = margin + pt + (ph-uh)/2;
+  return {
+    X:function(x){return sx+(x-xMin)*sc;},
+    Y:function(y){return sy+uh-(y-yMin)*sc;},
+    iX:function(p){return xMin+(p-sx)/sc;},
+    iY:function(p){return yMin+(sy+uh-p)/sc;},
+    sc:sc, xMin:xMin, xMax:xMax, yMin:yMin, yMax:yMax};
+}
+
+function drawBase(svg, g, m, opt){
+  opt = opt||{};
+  svg.innerHTML='';
+  const defs = el('defs',{},svg);
+  const hp = el('pattern',{id:'hp',width:9,height:9,patternTransform:'rotate(45)',patternUnits:'userSpaceOnUse'},defs);
+  el('rect',{width:9,height:9,fill:'#efece3'},hp);
+  el('line',{x1:0,y1:0,x2:0,y2:9,stroke:'#cbc7b8','stroke-width':2},hp);
+  const wg = el('linearGradient',{id:'wg',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+  el('stop',{offset:'0%','stop-color':'#1f6fb2','stop-opacity':'.13'},wg);
+  el('stop',{offset:'100%','stop-color':'#1f6fb2','stop-opacity':'.34'},wg);
+  const cg = el('linearGradient',{id:'cg',x1:'0',y1:'0',x2:'1',y2:'1'},defs);
+  el('stop',{offset:'0%','stop-color':'#c2beb1'},cg);
+  el('stop',{offset:'100%','stop-color':'#a5a195'},cg);
+
+  const vb = svg.getAttribute('viewBox').split(' ').map(Number);
+  // foundation hatch
+  el('rect',{x:0,y:m.Y(0),width:vb[2],height:Math.max(0,vb[3]-m.Y(0)),fill:'url(#hp)'},svg);
+  el('line',{x1:m.X(m.xMin),y1:m.Y(0),x2:m.X(m.xMax),y2:m.Y(0),stroke:'var(--concrete-line)','stroke-width':2},svg);
+
+  // reservoir water body
+  const wl = opt.wl;
+  if(wl>0){
+    const pts=[[m.xMin,wl],[faceXat(g.usFace,wl),wl]];
+    for(let i=0;i<g.usFace.length;i++){ const p=g.usFace[i]; if(p.y<wl) pts.push([p.x,p.y]); }
+    pts.push([m.xMin,0]);
+    el('polygon',{points:pts.map(function(p){return m.X(p[0])+','+m.Y(p[1]);}).join(' '),fill:'url(#wg)'},svg);
+    el('line',{x1:m.X(m.xMin),y1:m.Y(wl),x2:m.X(faceXat(g.usFace,wl)),y2:m.Y(wl),stroke:'var(--frl)','stroke-width':1.6},svg);
+  }
+  // silt body
+  const sl = opt.sl;
+  if(sl>0){
+    const pts=[[m.xMin,sl],[faceXat(g.usFace,sl),sl]];
+    for(let i=0;i<g.usFace.length;i++){ const p=g.usFace[i]; if(p.y<sl) pts.push([p.x,p.y]); }
+    pts.push([m.xMin,0]);
+    el('polygon',{points:pts.map(function(p){return m.X(p[0])+','+m.Y(p[1]);}).join(' '),fill:'var(--silt-fill)'},svg);
+    el('line',{x1:m.X(m.xMin),y1:m.Y(sl),x2:m.X(faceXat(g.usFace,sl)),y2:m.Y(sl),stroke:'var(--silt)','stroke-width':1.4},svg);
+  }
+  // tailwater
+  const tw = opt.tw;
+  if(tw>0){
+    const pts=[[faceXat(g.dsFace,tw),tw],[m.xMax,tw],[m.xMax,0]];
+    const rev=[]; for(let i=0;i<g.dsFace.length;i++){ const p=g.dsFace[i]; if(p.y<tw) rev.push([p.x,p.y]); }
+    rev.reverse(); for(let i=0;i<rev.length;i++) pts.push(rev[i]);
+    el('polygon',{points:pts.map(function(p){return m.X(p[0])+','+m.Y(p[1]);}).join(' '),fill:'url(#wg)'},svg);
+    el('line',{x1:m.X(faceXat(g.dsFace,tw)),y1:m.Y(tw),x2:m.X(m.xMax),y2:m.Y(tw),stroke:'var(--twln)','stroke-width':1.6},svg);
+  }
+  // dam body
+  el('polygon',{points:g.poly.map(function(p){return m.X(p.x)+','+m.Y(p.y);}).join(' '),
+    fill:'url(#cg)',stroke:'var(--concrete-line)','stroke-width':2,'stroke-linejoin':'round'},svg);
+  return svg;
+}
+
+function drawLevelLines(svg,g,m){
+  const L=[
+    {rl:S.rlMWL,   c:'var(--mwl)',  n:'MWL'},
+    {rl:S.rlFRL,   c:'var(--frl)',  n:'FRL'},
+    {rl:S.rlMDDL,  c:'var(--mddl)', n:'MDDL'},
+    {rl:S.rlSilt,  c:'var(--silt)', n:'Silt level'}
+  ];
+  const R=[
+    {rl:S.rlTWLmax,c:'var(--twlm)', n:'Max TWL'},
+    {rl:S.rlTWLn,  c:'var(--twln)', n:'Normal TWL'}
+  ];
+  L.forEach(function(o){
+    const y=Y(o.rl); if(y<m.yMin||y>m.yMax) return;
+    const xr = m.X(faceXat(g.usFace,clamp(y,0,g.H)));
+    el('line',{x1:m.X(m.xMin),y1:m.Y(y),x2:xr,y2:m.Y(y),stroke:o.c,'stroke-width':1.7,'stroke-dasharray':'9,4'},svg);
+    el('polygon',{points:(m.X(m.xMin)+16)+','+(m.Y(y))+' '+(m.X(m.xMin)+26)+','+(m.Y(y)-7)+' '+(m.X(m.xMin)+6)+','+(m.Y(y)-7),fill:o.c},svg);
+    txt(svg,m.X(m.xMin)+31,m.Y(y)-9,o.n+'  RL '+fmt(o.rl,2),{color:o.c,size:11,weight:700});
+    txt(svg,m.X(m.xMin)+31,m.Y(y)+12,'('+fmt(y,2)+' m above base)',{color:o.c,size:9.5,weight:500});
+  });
+  R.forEach(function(o){
+    const y=Y(o.rl); if(y<m.yMin||y>m.yMax) return;
+    const xl = m.X(faceXat(g.dsFace,clamp(y,0,g.H)));
+    el('line',{x1:xl,y1:m.Y(y),x2:m.X(m.xMax),y2:m.Y(y),stroke:o.c,'stroke-width':1.7,'stroke-dasharray':'9,4'},svg);
+    el('polygon',{points:(m.X(m.xMax)-16)+','+(m.Y(y))+' '+(m.X(m.xMax)-6)+','+(m.Y(y)-7)+' '+(m.X(m.xMax)-26)+','+(m.Y(y)-7),fill:o.c},svg);
+    txt(svg,m.X(m.xMax)-31,m.Y(y)-9,o.n+'  RL '+fmt(o.rl,2),{color:o.c,size:11,weight:700,anchor:'end'});
+  });
+  // crest & foundation labels
+  txt(svg,m.X(g.poly[1].x)+10,m.Y(g.H)-8,'Top of dam  RL '+fmt(S.rlCrest,2),{color:'var(--ink)',size:11,weight:700});
+  txt(svg,m.X(m.xMax)-6,m.Y(0)+16,'Foundation  RL '+fmt(S.rlFdn,2),{color:'var(--ink-soft)',size:10.5,weight:600,anchor:'end'});
+}
+
+function drawDims(svg,g,m){
+  const yb = m.Y(g.H*1.13);
+  el('line',{x1:m.X(g.heel.x),y1:yb,x2:m.X(g.toe.x),y2:yb,stroke:'var(--ink-soft)','stroke-width':1,'stroke-dasharray':'3,3'},svg);
+  el('line',{x1:m.X(g.heel.x),y1:yb-5,x2:m.X(g.heel.x),y2:yb+5,stroke:'var(--ink-soft)','stroke-width':1},svg);
+  el('line',{x1:m.X(g.toe.x),y1:yb-5,x2:m.X(g.toe.x),y2:yb+5,stroke:'var(--ink-soft)','stroke-width':1},svg);
+  txt(svg,(m.X(g.heel.x)+m.X(g.toe.x))/2,yb-7,'B = '+fmt(g.B,2)+' m',{anchor:'middle',size:11,color:'var(--ink-soft)'});
+  const xh = m.X(g.toe.x)+Math.min(46,0.10*(m.X(g.toe.x)-m.X(g.heel.x))+18);
+  el('line',{x1:xh,y1:m.Y(0),x2:xh,y2:m.Y(g.H),stroke:'var(--ink-soft)','stroke-width':1,'stroke-dasharray':'3,3'},svg);
+  txt(svg,xh-8,(m.Y(0)+m.Y(g.H))/2,'H = '+fmt(g.H,2)+' m',{anchor:'middle',size:11,color:'var(--ink-soft)',rot:-90});
+  const cw = g.poly[1].x-g.poly[0].x, yc=m.Y(g.H*1.055);
+  el('line',{x1:m.X(g.poly[0].x),y1:yc,x2:m.X(g.poly[1].x),y2:yc,stroke:'var(--ink-soft)','stroke-width':1,'stroke-dasharray':'3,3'},svg);
+  txt(svg,(m.X(g.poly[0].x)+m.X(g.poly[1].x))/2,yc-6,'a = '+fmt(cw,2)+' m',{anchor:'middle',size:10,color:'var(--ink-soft)'});
+}
+
+/* ── Tab 1 render ── */
+let dragKey=null, dragMap=null, dragLevel=null;
+function renderGeom(){
+  const svg=document.getElementById('svg-geom'), g=geom();
+  const m=mapper(1040,700,g,34,0);
+  drawBase(svg,g,m,{wl:Y(S.rlFRL)>0?Y(S.rlFRL):0, sl:Y(S.rlSilt)>0?Y(S.rlSilt):0, tw:Y(S.rlTWLn)>0?Y(S.rlTWLn):0});
+  if(showLevels) drawLevelLines(svg,g,m);
+  drawDims(svg,g,m);
+  // control points
+  PT_ORDER.forEach(function(k){
+    const p=P(k), M=PT_META[k];
+    const col = M.cls==='cr'?'#5b3f8a':(M.cls==='us'?'#1f6fb2':'#a8641c');
+    const gg=el('g',{'data-cp':k,style:'cursor:grab'},svg);
+    el('circle',{cx:m.X(p.x),cy:m.Y(p.y),r:11,fill:'#fff',stroke:col,'stroke-width':2.4,opacity:'.97'},gg);
+    txt(gg,m.X(p.x),m.Y(p.y)+3.6,M.n,{anchor:'middle',size:9,weight:700,color:col,halo:false});
+    gg.addEventListener('pointerdown',function(ev){dragKey=k;dragMap=m;svg.setPointerCapture(ev.pointerId);ev.preventDefault();});
+  });
+  // level drag handles
+  if(showLevels){
+    [['rlMWL','var(--mwl)'],['rlFRL','var(--frl)'],['rlMDDL','var(--mddl)'],['rlSilt','var(--silt)']].forEach(function(o){
+      const y=Y(S[o[0]]); if(y<m.yMin||y>m.yMax) return;
+      const gg=el('g',{'data-lv':o[0],style:'cursor:ns-resize'},svg);
+      el('circle',{cx:m.X(m.xMin)-14,cy:m.Y(y),r:6.5,fill:o[1],opacity:'.9'},gg);
+      gg.addEventListener('pointerdown',function(ev){dragLevel=o[0];dragMap=m;svg.setPointerCapture(ev.pointerId);ev.preventDefault();});
+    });
+    [['rlTWLmax','var(--twlm)'],['rlTWLn','var(--twln)']].forEach(function(o){
+      const y=Y(S[o[0]]); if(y<m.yMin||y>m.yMax) return;
+      const gg=el('g',{'data-lv':o[0],style:'cursor:ns-resize'},svg);
+      el('circle',{cx:m.X(m.xMax)+14,cy:m.Y(y),r:6.5,fill:o[1],opacity:'.9'},gg);
+      gg.addEventListener('pointerdown',function(ev){dragLevel=o[0];dragMap=m;svg.setPointerCapture(ev.pointerId);ev.preventDefault();});
+    });
+  }
+  // derived
+  document.getElementById('d-H').textContent = fmt(g.H,2)+' m';
+  document.getElementById('d-B').textContent = fmt(g.B,2)+' m';
+  document.getElementById('d-A').textContent = fmt(g.area,1)+' m²';
+  document.getElementById('d-cx').textContent= fmt(g.cx-g.heel.x,3)+' m';
+  document.getElementById('d-cy').textContent= fmt(g.cy,3)+' m';
+  document.getElementById('d-hFRL').textContent = fmt(Math.max(0,Y(S.rlFRL)),2)+' m';
+  document.getElementById('d-hMWL').textContent = fmt(Math.max(0,Y(S.rlMWL)),2)+' m';
+  document.getElementById('d-fb').textContent = fmt(S.rlCrest-S.rlMWL,2)+' m';
+  // validation banner
+  const w=[];
+  if(g.B<=0) w.push('Toe must lie downstream of the heel — base width is not positive.');
+  if(S.rlMWL<S.rlFRL) w.push('MWL is below FRL.');
+  if(S.rlFRL<S.rlMDDL) w.push('MDDL is above FRL.');
+  if(S.rlMWL>S.rlCrest) w.push('MWL is above the top of the dam — the section would overtop.');
+  if(S.rlTWLmax<S.rlTWLn) w.push('Max TWL is below normal TWL.');
+  const usM = ['c1','u1','u2','u3','u4'].map(P);
+  for(let i=0;i<usM.length-1;i++) if(usM[i+1].y>usM[i].y+1e-6) w.push('U/S control points are out of vertical order (U'+(i)+').');
+  const dsM = ['c2','d1','d2','d3','d4'].map(P);
+  for(let i=0;i<dsM.length-1;i++) if(dsM[i+1].y>dsM[i].y+1e-6) w.push('D/S control points are out of vertical order (D'+(i)+').');
+  document.getElementById('geom-banner').innerHTML = w.length
+    ? '<div class="banner err">'+w.join('<br>')+'</div>' : '';
+}
+let showLevels=true;
+
+/* pointer move / up on tab-1 svg */
+(function(){
+  const svg=document.getElementById('svg-geom');
+  svg.addEventListener('pointermove',function(ev){
+    if(!dragMap) return;
+    const r=svg.getBoundingClientRect();
+    const px=(ev.clientX-r.left)*1040/r.width, py=(ev.clientY-r.top)*700/r.height;
+    const wx=dragMap.iX(px), wy=dragMap.iY(py);
+    if(dragLevel){
+      S[dragLevel]=Math.round((S.rlFdn+clamp(wy,0,(S.rlCrest-S.rlFdn)*1.05))*20)/20;
+      syncInputs(); renderGeom(); return;
+    }
+    if(!dragKey) return;
+    const M=PT_META[dragKey], p=S.pts[dragKey];
+    if(!M.lockX) p.x = Math.round(clamp(wx, -0.5, 1e4)*100)/100;
+    if(M.lockRL==='crest'){ S.rlCrest=Math.round((S.rlFdn+Math.max(1,wy))*20)/20; }
+    else if(!M.lockRL){ p.rl = Math.round((S.rlFdn+clamp(wy,0.2,(S.rlCrest-S.rlFdn)))*20)/20; }
+    normalise(); syncInputs(); renderGeom();
+  });
+  const stop=function(){dragKey=null;dragMap=null;dragLevel=null;};
+  window.addEventListener('pointerup',stop); window.addEventListener('pointercancel',stop);
+})();
+
+/* keep locked coordinates consistent */
+function normalise(){
+  S.pts.u4.x=0; S.pts.u4.rl=S.rlFdn; S.pts.d4.rl=S.rlFdn;
+  S.pts.c1.rl=S.rlCrest; S.pts.c2.rl=S.rlCrest;
+  ['u1','u2','u3'].forEach(function(k){ S.pts[k].rl=clamp(S.pts[k].rl,S.rlFdn,S.rlCrest); });
+  ['d1','d2','d3'].forEach(function(k){ S.pts[k].rl=clamp(S.pts[k].rl,S.rlFdn,S.rlCrest); });
+  // enforce descending order down each face
+  let prev=S.rlCrest; ['u1','u2','u3'].forEach(function(k){ S.pts[k].rl=Math.min(S.pts[k].rl,prev); prev=S.pts[k].rl; });
+  prev=S.rlCrest;     ['d1','d2','d3'].forEach(function(k){ S.pts[k].rl=Math.min(S.pts[k].rl,prev); prev=S.pts[k].rl; });
+}
+
+/* ── Tab 2 render ── */
+function renderLoad(){
+  const svg=document.getElementById('svg-load'), g=geom();
+  const m=mapper(1040,700,g,150,0);
+  const r=analyse(S.combo);
+  drawBase(svg,g,m,{wl:r.h, sl:r.hs, tw:r.ht});
+  drawLevelLines(svg,g,m);
+  drawForceArrows(svg,g,m,r);
+  drawUplift(svg,g,m,r);
+  const sm=seismic(g), zg=zangar(g,Math.max(0,Y(S.rlFRL)));
+  document.getElementById('d-ah').textContent=fmt(sm.ah,4);
+  document.getElementById('d-av').textContent=fmt(sm.av,4);
+  document.getElementById('d-theta').textContent=fmt(zg.theta,2)+'°';
+  document.getElementById('d-cm').textContent=fmt(zg.Cm,4);
+  document.getElementById('load-preview-note').innerHTML =
+    'Preview shows load combination <b>'+r.C.lab+' — '+r.C.title+'</b> (change it on the Stability Check tab). '+
+    'γ<sub>c</sub> = '+fmt(S.gcon)+' kN/m³ &nbsp;·&nbsp; W = '+fmt(r.W,0)+' kN/m &nbsp;·&nbsp; U = '+fmt(r.up.U,0)+' kN/m';
+}
+
+function drawForceArrows(svg,g,m,r){
+  let maxM=0; r.F.forEach(function(f){ maxM=Math.max(maxM,Math.abs(f.V),Math.abs(f.H)); });
+  if(maxM<=0) return;
+  const len=function(v){ return 16+74*Math.sqrt(Math.min(Math.abs(v)/maxM,1)); };
+  const colOf=function(grp){
+    if(grp==='Dead load') return 'var(--dead)';
+    if(grp==='Reservoir'||grp==='Tailwater') return 'var(--hydro)';
+    if(grp==='Silt') return 'var(--silt)';
+    if(grp==='Earthquake') return 'var(--seismic)';
+    if(grp==='Uplift') return 'var(--uplift)';
+    return '#555';
+  };
+  const yBand = m.Y(g.H) - 20;   // vertical forces drawn in a band just above the crest
+  r.F.forEach(function(f){
+    const col=colOf(f.grp);
+    if(f.grp==='Uplift') return;
+    if(Math.abs(f.V)>1e-6){
+      const x=m.X(g.heel.x+(f.x||0)), L=len(f.V);
+      if(f.V>0){ arrow(svg,x,yBand-L,x,yBand,col,2.2); txt(svg,x+5,yBand-L-4,fmt(f.V,0),{size:9.5,color:col}); }
+      else     { arrow(svg,x,yBand,x,yBand-L,col,2.2);  txt(svg,x+5,yBand-L-4,fmt(-f.V,0)+'↑',{size:9.5,color:col}); }
+    }
+    if(Math.abs(f.H)>1e-6){
+      const y=m.Y(f.y||0), L=len(f.H);
+      if(f.H>0){ const x2=m.X(faceXat(g.usFace,clamp(f.y||0,0,g.H)))-4;
+                 arrow(svg,x2-L,y,x2,y,col,2.2); txt(svg,x2-L-5,y+3.5,fmt(f.H,0),{size:9.5,color:col,anchor:'end'}); }
+      else     { const x2=m.X(faceXat(g.dsFace,clamp(f.y||0,0,g.H)))+4;
+                 arrow(svg,x2+L,y,x2,y,col,2.2); txt(svg,x2+L+5,y+3.5,fmt(-f.H,0),{size:9.5,color:col}); }
+    }
+  });
+  // resultant
+  if(isFinite(r.xbar)){
+    const xr=m.X(g.heel.x+r.xbar);
+    const xm=m.X(g.heel.x+g.B/2), x1=m.X(g.heel.x+g.B/3), x2=m.X(g.heel.x+2*g.B/3);
+    el('line',{x1:x1,y1:m.Y(0)+12,x2:x2,y2:m.Y(0)+12,stroke:'var(--safe)','stroke-width':3.5,opacity:'.5'},svg);
+    txt(svg,xm,m.Y(0)+9,'middle third',{anchor:'middle',size:9,color:'var(--safe)'});
+    el('line',{x1:xr,y1:m.Y(0)+40,x2:xr,y2:m.Y(0)-16,stroke:'#111','stroke-width':2,'stroke-dasharray':'5,3'},svg);
+    el('circle',{cx:xr,cy:m.Y(0),r:5,fill:'#111'},svg);
+    txt(svg,xr,m.Y(0)+34,'R at '+fmt(r.xbar,2)+' m from heel  (e = '+fmt(r.e,2)+' m)',{anchor:'middle',size:10.5,color:'#111'});
+  }
+}
+
+function drawUplift(svg,g,m,r){
+  if(r.up.U<=0) return;
+  const u=r.up, sc=Math.max(u.uHeel,u.uToe,u.uDrain||0);
+  if(sc<=0) return;
+  const H=70, y0=m.Y(0), TOP=54;
+  const py=function(p){ return y0 + TOP + (p/sc)*H; };
+  const pts=[[m.X(g.heel.x),y0+TOP]];
+  pts.push([m.X(g.heel.x),py(u.uHeel)]);
+  if(u.uDrain!==null && u.xd!==null) pts.push([m.X(g.heel.x+u.xd),py(u.uDrain)]);
+  pts.push([m.X(g.toe.x),py(u.uToe)]);
+  pts.push([m.X(g.toe.x),y0+TOP]);
+  el('polygon',{points:pts.map(function(p){return p[0]+','+p[1];}).join(' '),
+    fill:'rgba(109,79,158,.20)',stroke:'var(--uplift)','stroke-width':1.6},svg);
+  txt(svg,m.X(g.heel.x)-6,py(u.uHeel)+4,fmt(u.uHeel,0)+' kPa',{anchor:'end',size:10,color:'var(--uplift)'});
+  if(u.uDrain!==null) txt(svg,m.X(g.heel.x+u.xd),py(u.uDrain)+15,fmt(u.uDrain,0),{anchor:'middle',size:10,color:'var(--uplift)'});
+  txt(svg,m.X(g.toe.x)+6,py(u.uToe)+4,fmt(u.uToe,0)+' kPa',{size:10,color:'var(--uplift)'});
+  txt(svg,(m.X(g.heel.x)+m.X(g.toe.x))/2,y0+TOP+H+22,'U = '+fmt(u.U,0)+' kN/m at '+fmt(u.xU,2)+' m from heel'+
+      (u.mode==='extreme'?'  (extreme — drains inoperative)':'  (drains operative)'),
+      {anchor:'middle',size:10.5,color:'var(--uplift)'});
+  if(u.xd!==null){
+    el('line',{x1:m.X(g.heel.x+u.xd),y1:y0+40,x2:m.X(g.heel.x+u.xd),y2:py(u.uDrain),stroke:'var(--uplift)','stroke-width':1.2,'stroke-dasharray':'3,2'},svg);
+    txt(svg,m.X(g.heel.x+u.xd),y0+TOP-4,'line of drains',{anchor:'middle',size:9,color:'var(--uplift)'});
+  }
+}
+
+function drawStressDiagram(svg,g,m,r){
+  const y0=m.Y(0)+240, sc=Math.max(Math.abs(r.sHeel),Math.abs(r.sToe),1);
+  const H=66;
+  const yv=function(s){ return y0 - (s/sc)*H; };
+  el('line',{x1:m.X(g.heel.x),y1:y0,x2:m.X(g.toe.x),y2:y0,stroke:'var(--ink-soft)','stroke-width':1},svg);
+  const p=[[m.X(g.heel.x),y0],[m.X(g.heel.x),yv(r.sHeel)],[m.X(g.toe.x),yv(r.sToe)],[m.X(g.toe.x),y0]];
+  const neg = r.sHeel<0||r.sToe<0;
+  el('polygon',{points:p.map(function(q){return q[0]+','+q[1];}).join(' '),
+    fill:neg?'rgba(178,53,42,.18)':'rgba(31,122,77,.18)',stroke:neg?'var(--unsafe)':'var(--safe)','stroke-width':1.6},svg);
+  txt(svg,m.X(g.heel.x)-6,yv(r.sHeel)-5,'σ_heel '+fmt(r.sHeel,0)+' kPa',{anchor:'end',size:10.5,color:neg?'var(--unsafe)':'var(--safe)'});
+  txt(svg,m.X(g.toe.x)+6,yv(r.sToe)-5,'σ_toe '+fmt(r.sToe,0)+' kPa',{size:10.5,color:'var(--safe)'});
+  txt(svg,(m.X(g.heel.x)+m.X(g.toe.x))/2,y0+18,'Vertical normal stress on the base   σ = (ΣV/B)(1 ± 6e/B)',
+      {anchor:'middle',size:10,color:'var(--ink-soft)'});
+}
+
+/* ── Tab 3 render ── */
+function renderStab(){
+  const g=geom(), r=analyse(S.combo), svg=document.getElementById('svg-stab');
+  const m=mapper(1040,920,g,330,30);
+  drawBase(svg,g,m,{wl:r.h, sl:r.hs, tw:r.ht});
+  drawLevelLines(svg,g,m);
+  drawForceArrows(svg,g,m,r);
+  drawUplift(svg,g,m,r);
+  drawStressDiagram(svg,g,m,r);
+
+  document.getElementById('combo-desc').innerHTML='<b>'+r.C.lab+' — '+r.C.title+'.</b> '+r.C.desc;
+  document.querySelectorAll('#seg-eqdir button').forEach(function(b){
+    b.classList.toggle('active', parseInt(b.dataset.v)===r.dir);
+    b.disabled = !r.C.eq; b.style.opacity = r.C.eq?1:0.45;
+  });
+
+  // banner
+  const msgs=[];
+  if(!r.baseOK) msgs.push('The resultant falls outside the base — the section is unstable as dimensioned.');
+  if(r.SV<=0) msgs.push('Net vertical force is zero or negative — the dam would lose contact with the foundation.');
+  document.getElementById('stab-banner').innerHTML = msgs.length?'<div class="banner err">'+msgs.join('<br>')+'</div>'
+    : (r.pass?'<div class="banner inf">All IS 6512 : 2019 criteria are satisfied for combination '+r.C.lab+'.</div>'
+             :'<div class="banner wrn">One or more IS 6512 : 2019 criteria are not satisfied for combination '+r.C.lab+' — see the cards below.</div>');
+
+  renderCards(r); renderForceTable(r); renderStressTable(r); renderUpliftTable(r); renderCrit(r);
+}
+
+function card(box,lab,val,unit,state,req){
+  const d=document.createElement('div');
+  d.className='card '+state;
+  const pill = state==='safe'?'<span class="pill safe">OK</span>'
+             : state==='unsafe'?'<span class="pill unsafe">FAIL</span>'
+             : state==='warn'?'<span class="pill warn">CHECK</span>':'';
+  d.innerHTML='<div class="lab">'+lab+'</div><div class="val">'+val+(unit?'<span style="font-size:12px"> '+unit+'</span>':'')+pill+'</div><div class="req">'+req+'</div>';
+  box.appendChild(d);
+}
+function renderCards(r){
+  const box=document.getElementById('status-strip'); box.innerHTML='';
+  card(box,'Sliding  F (Cl. 6.12.2.1)', r.Fslide===Infinity?'∞':fmt(r.Fslide,3),'',
+       r.slideOK?'safe':'unsafe','required ≥ 1.00 · F<sub>φ</sub>='+fmt(r.Fphi,1)+', F<sub>c</sub>='+fmt(r.Fc,2));
+  card(box,'Shear-friction factor', r.SFF===Infinity?'∞':fmt(r.SFF,2),'','info',
+       'informative · (μΣV + cB)/ΣH');
+  card(box,'Sliding factor ΣH/ΣV', r.SV>0?fmt(r.SFconv,3):'—','',
+       (r.SV>0 && r.SFconv<=S.tanphi)?'safe':(r.SV>0?'warn':'unsafe'),
+       'compare with tan φ = '+fmt(S.tanphi,2));
+  card(box,'Eccentricity  e', fmt(r.e,3),'m', r.inMiddle?'safe':'warn',
+       'B/6 = '+fmt(r.g.B/6,2)+' m · resultant '+(r.inMiddle?'inside':'outside')+' middle third');
+  card(box,'σ at heel', fmt(r.sHeel,0),'kPa', r.sHeel>=0?'safe':(r.critFace==='us'&&!r.tensOK?'unsafe':'warn'),
+       r.sHeel>=0?'compression':'tension '+fmt(-r.sHeel,0)+' kPa');
+  card(box,'σ at toe', fmt(r.sToe,0),'kPa', r.sToe>=0?'safe':(r.critFace==='ds'&&!r.tensOK?'unsafe':'warn'),
+       r.sToe>=0?'compression':'tension '+fmt(-r.sToe,0)+' kPa');
+  card(box,'Principal σ₁ at toe', fmt(r.s1Toe/1000,3),'MPa', r.s1Toe<=7000?'safe':'unsafe',
+       'concrete working limit 7.0 MPa (Cl. 6.13.2.2)');
+  card(box,'Tension check ('+(r.critFace==='us'?'u/s':'d/s')+')',
+       fmt(Math.min(0,r.sigCrit),0),'kPa', r.tensOK?'safe':'unsafe',
+       'permissible '+fmt(r.tensAllow,0)+' kPa (Table 2) · basis: '+
+       (S.tensBasis==='normal'?'σ':(S.tensBasis==='principal'?'σ₁':'critical of σ, σ₁')));
+  card(box,'Foundation stress', fmt(r.sMax/1000,3),'MPa', r.fdnOK?'safe':'unsafe',
+       'allowable '+fmt(r.fdnAllow/1000,2)+' MPa · FoS '+fmt(r.fdnFoS,1)+' (Cl. 6.10.4)');
+  card(box,'Overturning FoS (toe)', r.FSot===Infinity?'∞':fmt(r.FSot,2),'', r.FSot>=1.5?'safe':(r.FSot>=1.2?'warn':'unsafe'),
+       'informative — Cl. 6.11 governs via no-tension');
+  card(box,'ΣV (net vertical)', fmt(r.SV,0),'kN/m', r.SV>0?'safe':'unsafe','incl. uplift');
+  card(box,'ΣH (net horizontal)', fmt(r.SH,0),'kN/m','info','downstream positive');
+}
+
+function renderForceTable(r){
+  const t=document.getElementById('tbl-forces');
+  let h='<thead><tr><th>Force</th><th>Vertical ↓ (kN/m)</th><th>Horizontal → (kN/m)</th>'+
+        '<th>x from heel (m)</th><th>y above base (m)</th><th>M about heel (kN·m/m)</th></tr></thead><tbody>';
+  let grp='';
+  r.F.forEach(function(f){
+    if(f.grp!==grp){ grp=f.grp; h+='<tr class="grp"><td colspan="6">'+grp+'</td></tr>'; }
+    const M=(f.V?f.V*(f.x||0):0)+(f.H?f.H*(f.y||0):0);
+    h+='<tr><td class="nm">'+f.name+(f.note?'<br><span style="font-size:10px;color:var(--ink-soft)">'+f.note+'</span>':'')+'</td>'+
+       '<td>'+(f.V?fmt(f.V,1):'—')+'</td><td>'+(f.H?fmt(f.H,1):'—')+'</td>'+
+       '<td>'+(f.x!==null&&f.x!==undefined?fmt(f.x,3):'—')+'</td>'+
+       '<td>'+(f.y!==null&&f.y!==undefined?fmt(f.y,3):'—')+'</td>'+
+       '<td>'+fmt(M,0)+'</td></tr>';
+  });
+  h+='<tr class="sum"><td class="nm">Σ</td><td>'+fmt(r.SV,1)+'</td><td>'+fmt(r.SH,1)+'</td><td colspan="2"></td><td>'+fmt(r.Mheel,0)+'</td></tr>';
+  h+='<tr class="sub"><td class="nm">Moment of vertical forces about heel</td><td colspan="5">'+fmt(r.Mv,0)+' kN·m/m</td></tr>';
+  h+='<tr class="sub"><td class="nm">Moment of horizontal forces about heel</td><td colspan="5">'+fmt(r.Mh,0)+' kN·m/m</td></tr>';
+  h+='<tr class="sub"><td class="nm">Resultant position from heel, x̄ = ΣM/ΣV</td><td colspan="5">'+fmt(r.xbar,3)+' m  (e = '+fmt(r.e,3)+' m from base centre)</td></tr>';
+  h+='<tr class="sub"><td class="nm">Sliding, F = [(ΣV)tanφ/F<sub>φ</sub> + cB/F<sub>c</sub>] / ΣH</td><td colspan="5">= ['+
+      fmt(r.SV,0)+'×'+fmt(S.tanphi,2)+'/'+fmt(r.Fphi,1)+' + '+fmt(S.cohesion,0)+'×'+fmt(r.g.B,2)+'/'+fmt(r.Fc,2)+'] / '+
+      fmt(Math.abs(r.SH),0)+' = <b>'+(r.Fslide===Infinity?'∞':fmt(r.Fslide,3))+'</b></td></tr>';
+  h+='</tbody>';
+  t.innerHTML=h;
+}
+function renderStressTable(r){
+  const t=document.getElementById('tbl-stress');
+  const rows=[
+    ['Net vertical force, ΣV', fmt(r.SV,1), 'kN/m',''],
+    ['Base width, B', fmt(r.g.B,3),'m',''],
+    ['Average vertical stress, ΣV/B', fmt(r.pv,1),'kPa',''],
+    ['Eccentricity, e = x̄ − B/2', fmt(r.e,3),'m','B/6 = '+fmt(r.g.B/6,3)+' m'],
+    ['σ at heel = (ΣV/B)(1 − 6e/B)', fmt(r.sHeel,1),'kPa', r.sHeel>=0?'compression':'TENSION'],
+    ['σ at toe  = (ΣV/B)(1 + 6e/B)', fmt(r.sToe,1),'kPa', r.sToe>=0?'compression':'TENSION'],
+    ['U/S face batter, tan φ_us', fmt(r.tanU,4),'—',''],
+    ['D/S face slope, tan α_ds', fmt(r.tanD,4),'—',''],
+    ['Water(+silt) intensity at heel, p', fmt(r.pHeelW,1),'kPa',''],
+    ['Tailwater intensity at toe, p′', fmt(r.pToeW,1),'kPa',''],
+    ['Principal stress at heel, σ₁ = σ sec²φ − p tan²φ', fmt(r.s1Heel,1),'kPa',''],
+    ['Principal stress at toe,  σ₁ = σ sec²α − p′ tan²α', fmt(r.s1Toe,1),'kPa',''],
+    ['Shear stress at heel, τ', fmt(r.tHeel,1),'kPa',''],
+    ['Shear stress at toe,  τ', fmt(r.tToe,1),'kPa',''],
+    ['Maximum compressive stress', fmt(r.sMax/1000,3),'MPa',''],
+    ['Permissible tension, Table 2', fmt(r.tensAllow,1),'kPa', r.C.tensNote],
+    ['Concrete working stress limit', '7 000','kPa','Cl. 6.13.2.2 — allowable working stress 7 N/mm²'],
+    ['Required f_c ≥ max(4σ, 14 MPa)', fmt(r.fckReq,2),'MPa','provided f_c = '+fmt(S.fck,1)+' MPa · '+(S.fck>=r.fckReq?'<span class="ok">OK</span>':'<span class="no">INADEQUATE</span>')],
+    ['Foundation allowable stress', fmt(r.fdnAllow/1000,3),'MPa','= '+fmt(S.fdnUCS,1)+' / '+fmt(r.fdnFoS,1)+' (Cl. 6.10.4) · '+(r.fdnOK?'<span class="ok">OK</span>':'<span class="no">EXCEEDED</span>')]
+  ];
+  let h='<thead><tr><th>Quantity</th><th>Value</th><th>Unit</th><th style="text-align:left">Remark</th></tr></thead><tbody>';
+  rows.forEach(function(x){ h+='<tr><td class="nm">'+x[0]+'</td><td>'+x[1]+'</td><td style="text-align:left">'+x[2]+'</td><td class="nm" style="font-size:11px;color:var(--ink-soft)">'+x[3]+'</td></tr>'; });
+  t.innerHTML=h+'</tbody>';
+}
+function renderUpliftTable(r){
+  const t=document.getElementById('tbl-uplift'), u=r.up;
+  let h='<thead><tr><th>Point</th><th>Distance from heel (m)</th><th>Head (m)</th><th>Pressure (kPa)</th></tr></thead><tbody>';
+  if(u.U<=0){ h+='<tr><td class="nm" colspan="4">No uplift for this combination.</td></tr>'; }
+  else{
+    h+='<tr><td class="nm">Heel</td><td>0.000</td><td>'+fmt(u.uHeel/S.gwat,3)+'</td><td>'+fmt(u.uHeel,1)+'</td></tr>';
+    if(u.uDrain!==null) h+='<tr><td class="nm">Line of drains</td><td>'+fmt(u.xd,3)+'</td><td>'+fmt(u.uDrain/S.gwat,3)+'</td><td>'+fmt(u.uDrain,1)+'</td></tr>';
+    h+='<tr><td class="nm">Toe</td><td>'+fmt(r.g.B,3)+'</td><td>'+fmt(u.uToe/S.gwat,3)+'</td><td>'+fmt(u.uToe,1)+'</td></tr>';
+    h+='<tr class="sum"><td class="nm">Resultant U</td><td colspan="2">at '+fmt(u.xU,3)+' m from heel</td><td>'+fmt(u.U,1)+' kN/m</td></tr>';
+  }
+  t.innerHTML=h+'</tbody>';
+}
+function renderCrit(r){
+  const b=document.getElementById('crit-box');
+  const row=function(k,v,ok){ return '<div class="frow" style="padding:3px 0;border-bottom:1px solid #f0eee7">'+
+    '<label style="font-size:11.5px">'+k+'</label><span style="font-family:\'IBM Plex Mono\',monospace;font-size:11.5px;font-weight:600;'+
+    (ok===undefined?'':('color:'+(ok?'var(--safe)':'var(--unsafe)')))+'">'+v+'</span></div>'; };
+  b.innerHTML =
+    row('Reservoir level', r.C.res==='none'?'empty':(r.C.res+' — RL '+fmt(resLevel(r.C.res),2))) +
+    row('Tailwater', r.C.tw==='none'?'none':(r.C.tw==='max'?'Max TWL':'Normal TWL')+' — RL '+fmt(twLevel(r.C.tw),2)) +
+    row('Uplift', r.C.up==='none'?'none':(r.C.up==='extreme'?'extreme (Cl. 6.3.2 c)':'normal (Cl. 6.3.2 a,b)')) +
+    row('Earthquake', r.C.eq?('yes, α_h = '+fmt(r.sm.ah,3)+(r.dir>0?' → d/s':' ← u/s')):'no') +
+    row('Silt', r.C.silt?('yes, h_s = '+fmt(r.hs,2)+' m'):'no') +
+    row('Wave / ice', (r.C.wave?'wave ':'—')+(r.C.ice?'+ ice':'')) +
+    row('F_φ (Table 1)', fmt(r.Fphi,1)) +
+    row('F_c (Table 1)', fmt(r.Fc,2)) +
+    row('Foundation FoS (6.10.4)', fmt(r.fdnFoS,1)) +
+    row('Permissible tension', fmt(r.tensAllow,0)+' kPa') +
+    '<div class="hint" style="margin-top:9px">'+r.C.tensNote+'</div>';
+}
+
+/* ── Tab 4 render ── */
+function renderSummary(){
+  const g=geom();
+  const res = COMBO_KEYS.map(function(k){ return analyse(k); });
+  const nFail = res.filter(function(r){ return !r.pass; }).length;
+  document.getElementById('summ-head').innerHTML =
+    (nFail===0 ? '<div class="banner inf">All eight cases satisfy the IS 6512 : 2019 criteria as dimensioned.</div>'
+               : '<div class="banner wrn">'+nFail+' of 8 cases do not satisfy every criterion — see the flagged cells below.</div>');
+
+  let h='<thead><tr><th>Combination</th><th>Res. RL</th><th>TW RL</th><th>ΣV (kN/m)</th><th>ΣH (kN/m)</th>'+
+        '<th>U (kN/m)</th><th>x̄ (m)</th><th>e (m)</th><th>F<sub>slide</sub></th><th>FoS<sub>OT</sub></th><th>Verdict</th></tr></thead><tbody>';
+  res.forEach(function(r){
+    h+='<tr><td class="nm"><b>'+r.C.lab+'</b> — '+r.C.title+'</td>'+
+      '<td>'+(resLevel(r.C.res)===null?'—':fmt(resLevel(r.C.res),2))+'</td>'+
+      '<td>'+(twLevel(r.C.tw)===null?'—':fmt(twLevel(r.C.tw),2))+'</td>'+
+      '<td>'+fmt(r.SV,0)+'</td><td>'+fmt(r.SH,0)+'</td><td>'+fmt(r.up.U,0)+'</td>'+
+      '<td>'+fmt(r.xbar,2)+'</td><td>'+fmt(r.e,2)+'</td>'+
+      '<td class="'+(r.slideOK?'ok':'no')+'">'+(r.Fslide===Infinity?'∞':fmt(r.Fslide,3))+'</td>'+
+      '<td>'+(r.FSot===Infinity?'∞':fmt(r.FSot,2))+'</td>'+
+      '<td class="'+(r.pass?'ok':'no')+'">'+(r.pass?'SATISFIES':'REVIEW')+'</td></tr>';
+  });
+  document.getElementById('tbl-summary').innerHTML=h+'</tbody>';
+
+  let h2='<thead><tr><th>Combination</th><th>σ heel (kPa)</th><th>σ toe (kPa)</th><th>σ₁ heel (kPa)</th><th>σ₁ toe (kPa)</th>'+
+         '<th>σ max (MPa)</th><th>Perm. tension (kPa)</th><th>Tension</th><th>Foundation</th><th>Concrete</th></tr></thead><tbody>';
+  res.forEach(function(r){
+    h2+='<tr><td class="nm"><b>'+r.C.lab+'</b></td>'+
+      '<td class="'+(r.sHeel<0?'no':'')+'">'+fmt(r.sHeel,0)+'</td>'+
+      '<td class="'+(r.sToe<0?'no':'')+'">'+fmt(r.sToe,0)+'</td>'+
+      '<td>'+fmt(r.s1Heel,0)+'</td><td>'+fmt(r.s1Toe,0)+'</td>'+
+      '<td>'+fmt(r.sMax/1000,3)+'</td><td>'+fmt(r.tensAllow,0)+'</td>'+
+      '<td class="'+(r.tensOK?'ok':'no')+'">'+(r.tensOK?'OK':'FAIL')+'</td>'+
+      '<td class="'+(r.fdnOK?'ok':'no')+'">'+(r.fdnOK?'OK':'FAIL')+'</td>'+
+      '<td class="'+(r.concOK?'ok':'no')+'">'+(r.concOK?'OK':'FAIL')+'</td></tr>';
+  });
+  document.getElementById('tbl-summary2').innerHTML=h2+'</tbody>';
+
+  let h3='<thead><tr><th>Item</th><th>Value</th><th style="text-align:left">Item</th><th>Value</th></tr></thead><tbody>';
+  const pairs=[
+    ['Top of dam RL', fmt(S.rlCrest,2)+' m', 'Deepest foundation RL', fmt(S.rlFdn,2)+' m'],
+    ['Dam height H', fmt(g.H,2)+' m', 'Base width B', fmt(g.B,2)+' m'],
+    ['Crest width', fmt(S.pts.c2.x-S.pts.c1.x,2)+' m', 'Section area', fmt(g.area,1)+' m²'],
+    ['Centroid from heel', fmt(g.cx-g.heel.x,3)+' m', 'Centroid above base', fmt(g.cy,3)+' m'],
+    ['MWL', 'RL '+fmt(S.rlMWL,2), 'FRL', 'RL '+fmt(S.rlFRL,2)],
+    ['MDDL', 'RL '+fmt(S.rlMDDL,2), 'Silt level', 'RL '+fmt(S.rlSilt,2)],
+    ['Max TWL', 'RL '+fmt(S.rlTWLmax,2), 'Normal TWL', 'RL '+fmt(S.rlTWLn,2)],
+    ['γ concrete', fmt(S.gcon,3)+' kN/m³', 'γ water', fmt(S.gwat,2)+' kN/m³'],
+    ['Silt — horizontal', fmt(S.gsiltH,3)+' kN/m³', 'Silt — vertical', fmt(S.gsiltV,3)+' kN/m³'],
+    ['tan φ', fmt(S.tanphi,3), 'Cohesion c', fmt(S.cohesion,0)+' kPa'],
+    ['f_c (cube, 1 yr)', fmt(S.fck,1)+' MPa', 'Foundation strength', fmt(S.fdnUCS,1)+' MPa'],
+    ['Line of drains from heel', fmt(S.xDrain,2)+' m', 'Residual head fraction', fmt(S.upFrac,3)],
+    ['Seismic zone', S.zone+' (α₀ = '+A0[S.zone]+')', 'Design α_h', fmt(seismic(g).ah,4)],
+    ['α_v', fmt(seismic(g).av,4), 'Inertia model', S.seisMethod==='rigid'?'rigid body':'IS 1893 dam'],
+    ['h_w at FRL', fmt(S.hwFRL,2)+' m', 'h_w at MWL', fmt(S.hwMWL,2)+' m']
+  ];
+  pairs.forEach(function(p){ h3+='<tr><td class="nm">'+p[0]+'</td><td>'+p[1]+'</td><td class="nm">'+p[2]+'</td><td>'+p[3]+'</td></tr>'; });
+  // control point schedule
+  h3+='<tr class="grp"><td colspan="4">Control point schedule</td></tr>';
+  for(let i=0;i<PT_ORDER.length;i+=2){
+    const a=PT_ORDER[i], b=PT_ORDER[i+1];
+    h3+='<tr><td class="nm">'+PT_META[a].n+' — '+PT_META[a].d+'</td><td>X '+fmt(S.pts[a].x,3)+' · RL '+fmt(S.pts[a].rl,2)+'</td>'+
+        (b?'<td class="nm">'+PT_META[b].n+' — '+PT_META[b].d+'</td><td>X '+fmt(S.pts[b].x,3)+' · RL '+fmt(S.pts[b].rl,2)+'</td>':'<td colspan="2"></td>')+'</tr>';
+  }
+  document.getElementById('tbl-geomsumm').innerHTML=h3+'</tbody>';
+
+  document.getElementById('criteria-notes').innerHTML='<ul>'+
+   '<li><b>Cl. 5.1 — load combinations.</b> A construction · B normal operation at FRL · C flood at MWL · D = A + earthquake · E = B + earthquake, no ice · F = C with extreme uplift · G = E with extreme uplift. Case X is a user-defined extra check (used here for MDDL and other non-code cases).</li>'+
+   '<li><b>Cl. 6.12.2.1 — sliding.</b> F = [(W − U)tan φ / F<sub>φ</sub> + cA / F<sub>c</sub>] / P ≥ 1.0, with the Table 1 partial factors: F<sub>φ</sub> = 1.5 (A,B,C), 1.2 (D,E), 1.0 (F,G); F<sub>c</sub> = 3.6/4.0/4.5 (A,B,C), 2.4/2.7/3.0 (D,E), 1.2/1.35/1.5 (F,G) for a thoroughly-investigated dam plane / other dam plane / foundation plane respectively.</li>'+
+   '<li><b>Cl. 6.11 — overturning.</b> The code treats overturning as satisfied when there is no tension at the u/s face, sliding is adequate and the material strengths are adequate. The classical FoS about the toe is reported for information only.</li>'+
+   '<li><b>Cl. 6.10.4 — foundation strength.</b> Factor of safety on the maximum allowable compressive stress in the foundation: 4.0 for B, 2.7 for A and C, 1.3 for D, E, F and G.</li>'+
+   '<li><b>Cl. 6.13.2.2 — concrete/masonry strength.</b> At one year the cube strength must be at least four times (concrete) or five times (masonry) the maximum computed stress, and not less than 14 MPa (concrete) or 12.5 MPa (masonry). The allowable working stress must not exceed 7 MPa.</li>'+
+   '<li><b>Cl. 6.13.2.3 and Table 2 — tension.</b> No tension at the u/s face for B and none at the d/s face for A. Otherwise permissible tension is 0.01 f<sub>c</sub> (C), 0.02 f<sub>c</sub> (D, E, F) and 0.04 f<sub>c</sub> (G) for concrete, halved for masonry.</li>'+
+   '<li><b>Cl. 4.3(b) — stress distribution.</b> Vertical stress is taken to vary linearly from the u/s to the d/s face on any horizontal section, so σ = (ΣV/B)(1 ± 6e/B).</li>'+
+   '</ul>';
+
+  document.getElementById('limit-notes').innerHTML='<ul>'+
+   '<li><b>Two-dimensional, per metre run.</b> Cl. 4.3(a) — each transverse element carries its load to the foundation independently. No load transfer to adjacent monoliths or abutments is considered.</li>'+
+   '<li><b>Horizontal base plane.</b> The check is made on the plane joining the heel and the toe. Planes within the dam or below the base should be checked separately by re-entering the section above the plane of interest.</li>'+
+   '<li><b>Silt.</b> Modelled per Cl. 6.5.2 as the hydrostatic case plus the density increment (γ<sub>sh</sub> − γ<sub>w</sub> horizontally, γ<sub>sv</sub> − γ<sub>w</sub> vertically) over the submerged silt depth. Seismic increment on silt is not included.</li>'+
+   '<li><b>Earthquake.</b> Pseudo-static seismic-coefficient method with Zangar hydrodynamic pressure. For dams over about 100 m, or where site-specific ground motion is available, a response-spectrum or time-history analysis to IS 1893 should govern. Vertical seismic acceleration is applied uniformly to the dam mass; uplift is unchanged per Cl. 6.3.2(e).</li>'+
+   '<li><b>Not included.</b> Thermal loads (Cl. 6.9), wind (ignored per Cl. 6.7), galleries and openings, foundation key or shear wedge, drainage-gallery uplift within the body, dam–foundation–reservoir interaction, post-cracking analysis, and construction-stage sequencing.</li>'+
+   '<li><b>Preliminary design tool.</b> Results are intended for sizing and comparison. Final design requires laboratory and field determination of cohesion and friction (IS 7746), freeboard to IS 10635, and independent checking.</li>'+
+   '<li><b>Verification.</b> Every force, lever arm and moment is tabulated on the Stability Check tab so that any result can be reproduced by hand. The pre-loaded sample dam is a 103 m high rubble-concrete gravity section (70 m base, 14.8 m crest, slope change 66.5 m above the base, reservoir depth 91.75 m) whose dimensions are widely published in the literature.</li>'+
+   '<li><b>About the sample results.</b> The sample section satisfies combinations A, B, C and F comfortably but shows tension at the heel (or the toe, for D) under the earthquake cases D, E and G. That is the expected outcome: the section was proportioned to a historic seismic coefficient of about 0.05, whereas the pre-loaded input uses the IS 1893 seismic-coefficient method for Zone IV with I = 3.0, giving α<sub>h</sub> = 0.15. Reduce α<sub>h</sub> on the Loads tab to about 0.05 to reproduce the original design basis, or widen the d/s slope to satisfy the modern coefficient. This behaviour is a useful demonstration that the checks are live rather than cosmetic.</li>'+
+   '</ul>';
+}
+
+/* ═══════════ inputs wiring ═══════════ */
+const NUM_IDS = ['rlFdn','rlCrest','rlMWL','rlFRL','rlMDDL','rlSilt','rlTWLmax','rlTWLn',
+  'gcon','gwat','gsiltH','gsiltV','fck','tanphi','cohesion','fdnUCS','xDrain','upFrac',
+  'impI','beta','ahOv','avRatio','hwFRL','hwMWL','iceDepth','icePress'];
+const SEL_IDS = ['bodyType','tensBasis','slidePlane','zone','seisMethod','hydroTW',
+  'cxRes','cxTW','cxUp','cxEQ','cxSilt','cxWave','cxIce','cxFoS'];
+
+function buildCPTable(){
+  const b=document.getElementById('cp-body'); b.innerHTML='';
+  PT_ORDER.forEach(function(k){
+    const M=PT_META[k], tr=document.createElement('tr');
+    tr.innerHTML='<td class="nm"><span class="cp-dot '+M.cls+'"></span>'+M.n+'<em>'+M.d+'</em></td>'+
+      '<td><input type="number" step="0.01" id="cpx-'+k+'"'+(M.lockX?' disabled':'')+'></td>'+
+      '<td><input type="number" step="0.05" id="cpr-'+k+'"'+(M.lockRL?' disabled':'')+'></td>';
+    b.appendChild(tr);
+  });
+  PT_ORDER.forEach(function(k){
+    const xi=document.getElementById('cpx-'+k), ri=document.getElementById('cpr-'+k);
+    xi.addEventListener('input',function(){ const v=parseFloat(xi.value); if(!isNaN(v)){S.pts[k].x=v; normalise(); refreshAll(false);} });
+    ri.addEventListener('input',function(){ const v=parseFloat(ri.value); if(!isNaN(v)){S.pts[k].rl=v; normalise(); refreshAll(false);} });
+  });
+}
+function syncInputs(){
+  NUM_IDS.forEach(function(id){ const e=document.getElementById(id);
+    if(e && document.activeElement!==e) e.value = (typeof S[id]==='number') ? +S[id].toFixed(6) : S[id]; });
+  SEL_IDS.forEach(function(id){ const e=document.getElementById(id); if(e) e.value=S[id]; });
+  PT_ORDER.forEach(function(k){
+    const xi=document.getElementById('cpx-'+k), ri=document.getElementById('cpr-'+k);
+    if(xi && document.activeElement!==xi) xi.value=+S.pts[k].x.toFixed(3);
+    if(ri && document.activeElement!==ri) ri.value=+S.pts[k].rl.toFixed(2);
+  });
+}
+function wireInputs(){
+  NUM_IDS.forEach(function(id){
+    const e=document.getElementById(id); if(!e) return;
+    e.addEventListener('input',function(){ const v=parseFloat(e.value); if(!isNaN(v)){ S[id]=v; normalise(); refreshAll(false);} });
+  });
+  SEL_IDS.forEach(function(id){
+    const e=document.getElementById(id); if(!e) return;
+    e.addEventListener('change',function(){
+      S[id]=e.value;
+      if(id==='bodyType'){ if(e.value==='concrete') S.gcon=+(2400*G/1000).toFixed(3);
+                           else if(e.value==='masonry') S.gcon=+(2300*G/1000).toFixed(3); }
+      normalise(); refreshAll(true);
+    });
+  });
+  document.getElementById('seg-showlvl').addEventListener('click',function(ev){
+    const b=ev.target.closest('button'); if(!b) return;
+    showLevels = b.dataset.v==='1';
+    document.querySelectorAll('#seg-showlvl button').forEach(function(x){x.classList.toggle('active',x===b);});
+    renderGeom();
+  });
+  document.getElementById('seg-eqdir').addEventListener('click',function(ev){
+    const b=ev.target.closest('button'); if(!b||b.disabled) return;
+    S.eqDirManual=parseInt(b.dataset.v); refreshAll(false);
+  });
+  // combination selector
+  const seg=document.getElementById('seg-combo');
+  seg.innerHTML = COMBO_KEYS.map(function(k){
+    return '<button data-k="'+k+'"'+(k===S.combo?' class="active"':'')+'>'+k+(k==='X'?' custom':'')+'</button>';}).join('');
+  seg.addEventListener('click',function(ev){
+    const b=ev.target.closest('button'); if(!b) return;
+    S.combo=b.dataset.k; S.eqDirManual=0;
+    seg.querySelectorAll('button').forEach(function(x){x.classList.toggle('active',x===b);});
+    refreshAll(false);
+  });
+  // tabs
+  document.querySelectorAll('.tab-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.tab-btn').forEach(function(x){x.classList.remove('active');});
+      document.querySelectorAll('.tab-page').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active');
+      document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+      refreshAll(false);
+    });
+  });
+  document.getElementById('btn-sample').addEventListener('click',function(){ S=sampleState(); buildCPTable(); refreshAll(true); });
+  document.getElementById('btn-print').addEventListener('click',function(){window.print();});
+  document.getElementById('btn-print2').addEventListener('click',function(){window.print();});
+  document.getElementById('btn-export').addEventListener('click',function(){
+    const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='gravity-dam-design.json'; a.click(); URL.revokeObjectURL(a.href);
+  });
+  document.getElementById('btn-import').addEventListener('click',function(){document.getElementById('file-import').click();});
+  document.getElementById('file-import').addEventListener('change',function(ev){
+    const f=ev.target.files[0]; if(!f) return;
+    const rd=new FileReader();
+    rd.onload=function(){ try{ const o=JSON.parse(rd.result); S=Object.assign(sampleState(),o); buildCPTable(); refreshAll(true);}catch(e){alert('Could not read that file.');} };
+    rd.readAsText(f); ev.target.value='';
+  });
+}
+
+function refreshAll(){
+  normalise();
+  syncInputs();
+  const active=document.querySelector('.tab-page.active').id;
+  renderGeom();
+  if(active==='tab-load') renderLoad();
+  if(active==='tab-stab') renderStab();
+  if(active==='tab-summ') renderSummary();
+}
+
+/* ═══════════ boot ═══════════ */
+buildCPTable();
+wireInputs();
+refreshAll(true);
+window.addEventListener('resize',function(){refreshAll(false);});
+
+})();
+</script>
+</body>
+</html>
